@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { State } from "country-state-city";
 import { INSTITUTIONS, institutionMatchesProvince } from "@/lib/institutions";
@@ -80,6 +80,8 @@ export default function DelegateEmailAdmin() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const audienceDialog = useRef<HTMLDialogElement>(null);
+  const audienceContent = useRef<HTMLDivElement>(null);
 
   const updateList = useCallback(async () => setList(await api<List>()), []);
   useEffect(() => { updateList().catch(() => setError("operation-failed")); }, [updateList]);
@@ -94,6 +96,7 @@ export default function DelegateEmailAdmin() {
   const search = schoolSearch.trim().toLocaleLowerCase(locale);
   const schools = INSTITUTIONS.filter(school => institutionMatchesProvince(school.value, draft.filters.province));
   const visibleSchools = schools.filter(school => school.name.toLocaleLowerCase(locale).includes(search));
+  const errorMessage = error && (t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.operation-failed"));
   const clearReview = () => { setPreview(null); setConfirm(false); };
   const updateDraft = (patch: Partial<Draft>) => {
     setDraft(current => ({ ...current, ...patch }));
@@ -128,6 +131,12 @@ export default function DelegateEmailAdmin() {
       setBusy(false);
     }
   };
+  const loadAudiencePreview = (page = 1, digest?: string) => run(async () => {
+    if (digest === undefined) clearReview();
+    const result = await api<Preview>({ action: "preview", draft, page, digest });
+    setPreview(result);
+    if (audienceContent.current) audienceContent.current.scrollTop = 0;
+  });
   const reset = (copy: Draft) => {
     setSaved(null);
     setChannel("");
@@ -144,7 +153,7 @@ export default function DelegateEmailAdmin() {
     {list?.sender && <p>{list.available
       ? t("sender", list.sender)
       : t("senderFrom", { from: list.sender.from })}</p>}
-    {error && <p role="alert">{t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.operation-failed")}</p>}
+    {errorMessage && <p role="alert">{errorMessage}</p>}
     {success && <p role="status">{t(success)}</p>}
 
     <section className="v2-campaign__section">
@@ -171,12 +180,12 @@ export default function DelegateEmailAdmin() {
             const purpose = event.target.value as Draft["purpose"];
             updateDraft({ purpose, filters: { ...draft.filters, ticket: purpose === "logistics" ? "confirmed" : draft.filters.ticket } });
           }}><option value="promotion">{t("promotion")}</option><option value="logistics">{t("logistics")}</option></select></label>
-          <label>{t("subject")} <input maxLength={200} value={draft.subject} onChange={event => updateDraft({ subject: event.target.value })} /></label>
+          <label>{t("subject")} <input maxLength={200} value={draft.subject} disabled={busy} onChange={event => updateDraft({ subject: event.target.value })} /></label>
         </div>
         <p>{t("variables")}</p>
         <div className="v2-email__fields">
-          <label>{t("html")} <textarea rows={9} maxLength={100000} value={draft.html} onChange={event => updateDraft({ html: event.target.value })} /></label>
-          <label>{t("plain")} <textarea rows={9} maxLength={40000} value={draft.plain} onChange={event => updateDraft({ plain: event.target.value })} /></label>
+          <label>{t("html")} <textarea rows={9} maxLength={100000} value={draft.html} disabled={busy} onChange={event => updateDraft({ html: event.target.value })} /></label>
+          <label>{t("plain")} <textarea rows={9} maxLength={40000} value={draft.plain} disabled={busy} onChange={event => updateDraft({ plain: event.target.value })} /></label>
         </div>
         <div className="v2-email__actions">
           <button type="button" disabled={busy} onClick={() => setShowHtml(!showHtml)}>{t(showHtml ? "hidePreview" : "showPreview")}</button>
@@ -282,31 +291,49 @@ export default function DelegateEmailAdmin() {
           <p>{t("filterHelp")}</p>
         </fieldset>
         <div className="v2-email__actions">
-          <button type="button" disabled={busy} onClick={() => void run(async () => {
-            clearReview();
-            setPreview(await api<Preview>({ action: "preview", draft }));
-          })}>{t("preview")}</button>
+          <button type="button" aria-haspopup="dialog" aria-disabled={busy} onClick={() => {
+            if (busy) return;
+            audienceDialog.current?.showModal();
+            void loadAudiencePreview();
+          }}>{t("preview")}</button>
           <button type="button" disabled={busy} onClick={() => void run(async () => { clearReview(); await api({ action: "sync" }); }, "synced")}>{t("sync")}</button>
         </div>
+        <dialog ref={audienceDialog} className="v2-email__preview-dialog" aria-labelledby="delegate-email-preview-title" onClick={event => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}>
+          <header className="v2-email__preview-header">
+            <h3 id="delegate-email-preview-title">{t("recipientPreview")}</h3>
+            <button type="button" onClick={() => audienceDialog.current?.close()}>{t("closeRecipientPreview")}</button>
+          </header>
+          <div ref={audienceContent} className="v2-email__preview-content" tabIndex={0} role="region" aria-labelledby="delegate-email-preview-title">
+            {busy && <p role="status">{t("loadingRecipientPreview")}</p>}
+            {errorMessage && <div role="alert">
+              <p>{errorMessage}</p>
+              <button type="button" disabled={busy} onClick={() => void loadAudiencePreview()}>{t("refreshRecipientPreview")}</button>
+            </div>}
+            {preview && <>
+              <p><strong>{t("summary", { matched: preview.matched, sendable: preview.sendable })}</strong></p>
+              <p>{t("skipSummary", preview.reasons)}</p>
+              <p>{t("accountCoverage", { accounts: preview.accounts, linkedAccounts: preview.linkedAccounts })}</p>
+              <p>{preview.fresh ? t("coverage", { contacts: preview.contacts, admissions: preview.admissions }) : t("stale")}</p>
+              {preview.refreshedAt && <p>{t("refreshedAt", { date: new Date(preview.refreshedAt).toLocaleString(locale) })}</p>}
+              {preview.emails.length > 0
+                ? <ul className="v2-email__recipient-list">{preview.emails.map(email => <li key={email}>{email}</li>)}</ul>
+                : <p>{t("emptyRecipientPreview")}</p>}
+            </>}
+          </div>
+          {preview && preview.pages > 1 && <footer className="v2-email__preview-pagination">
+            <button type="button" aria-disabled={busy || preview.page <= 1} onClick={() => {
+              if (!busy && preview.page > 1) void loadAudiencePreview(preview.page - 1, preview.digest);
+            }}>{t("previousPage")}</button>
+            <span role="status">{t("page", { page: preview.page, total: preview.pages })}</span>
+            <button type="button" aria-disabled={busy || preview.page >= preview.pages} onClick={() => {
+              if (!busy && preview.page < preview.pages) void loadAudiencePreview(preview.page + 1, preview.digest);
+            }}>{t("nextPage")}</button>
+          </footer>}
+        </dialog>
         {preview && <div className="v2-email__review" aria-live="polite">
           <p>{t("summary", { matched: preview.matched, sendable: preview.sendable })}</p>
-          <p>{t("skipSummary", preview.reasons)}</p>
-          <p>{t("accountCoverage", { accounts: preview.accounts, linkedAccounts: preview.linkedAccounts })}</p>
-          <p>{preview.fresh ? t("coverage", { contacts: preview.contacts, admissions: preview.admissions }) : t("stale")}</p>
-          {preview.refreshedAt && <p>{t("refreshedAt", { date: new Date(preview.refreshedAt).toLocaleString(locale) })}</p>}
-          <h3>{t("recipientPreview")}</h3>
-          {preview.emails.length ? <>
-            <ul className="v2-email__recipient-list">{preview.emails.map(email => <li key={email}>{email}</li>)}</ul>
-            {preview.pages > 1 && <div className="v2-email__actions">
-              <button type="button" disabled={busy || preview.page <= 1} onClick={() => void run(async () => {
-                setPreview(await api<Preview>({ action: "preview", draft, digest: preview.digest, page: preview.page - 1 }));
-              })}>{t("previousPage")}</button>
-              <span>{t("page", { page: preview.page, total: preview.pages })}</span>
-              <button type="button" disabled={busy || preview.page >= preview.pages} onClick={() => void run(async () => {
-                setPreview(await api<Preview>({ action: "preview", draft, digest: preview.digest, page: preview.page + 1 }));
-              })}>{t("nextPage")}</button>
-            </div>}
-          </> : <p>{t("emptyRecipientPreview")}</p>}
           {review && <>
             <div className="v2-email__actions">
               <label>{t("channel")} <select value={channel} disabled={busy} onChange={event => {
