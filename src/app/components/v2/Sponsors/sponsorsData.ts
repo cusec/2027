@@ -25,6 +25,13 @@ export const SPONSOR_GROUPS = [
 		key: "silver",
 		sponsors: [
 			{
+				name: "RBC",
+				logo: "silver/TechRBC-logo_colour-scaled.png",
+				width: 2560,
+				height: 595,
+				website: "https://www.rbc.com/our-impact/technology/",
+			},
+			{
 				name: "CSE / CST",
 				logo: "silver/CSE.svg",
 				width: 526,
@@ -53,8 +60,8 @@ export const SPONSOR_GROUPS = [
 			{
 				name: "Schwarzman Scholars",
 				logo: "bronze/schwarzman-scholars.svg",
-				width: 475,
-				height: 435,
+				width: 337,
+				height: 295,
 				website: "https://www.schwarzmanscholars.org/",
 			},
 		],
@@ -136,6 +143,13 @@ export const SPONSOR_GROUPS = [
 				width: 427,
 				height: 98,
 				website: "https://www.devmaxx.dev/",
+			},
+			{
+				name: "Electronic Recycling Association",
+				logo: "in-kind/era-logo.png",
+				width: 96,
+				height: 96,
+				website: "https://www.era.ca/",
 			},
 		],
 	},
