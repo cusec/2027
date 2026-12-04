@@ -41,6 +41,7 @@ describe("delegate email worker", () => {
     mock.send.mockResolvedValue("accepted-id");
     mock.campaign.mockResolvedValue({
       ...defaultDraft, _id: "campaign", snapshot: [{ email: row.email, firstName: row.firstName }],
+      purpose: "logistics", filters: { ...defaultDraft.filters, ticket: "confirmed" },
     });
   });
 
@@ -78,6 +79,7 @@ describe("delegate email worker", () => {
 describe("broadcast worker", () => {
   const campaign = {
     ...defaultDraft, _id: "campaign", channel: "broadcast",
+    filters: { ...defaultDraft.filters, ticket: "confirmed" },
     snapshot: [{ email: row.email, firstName: row.firstName }],
     broadcast: { id: "broadcast-1", segmentId: "segment-1", importId: "import-1" },
   };

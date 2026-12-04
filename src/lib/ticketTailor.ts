@@ -537,57 +537,6 @@ export async function listIssuedAdmissions(): Promise<IssuedAdmission[] | null> 
   return admissions;
 }
 
-// Bounded, complete snapshot for delegate email. The original lookup helpers
-// retain their behavior for ticket linking and attendee flows.
-async function readEmailTicketPages(resource: "issued_tickets" | "orders", authorization: string, series: string) {
-  const rows: Record<string, unknown>[] = [];
-  let cursor = "";
-  const signal = AbortSignal.timeout(10_000);
-  for (let page = 0; page < 20; page++) {
-    const params = new URLSearchParams({ event_series_id: series, limit: "100" });
-    if (cursor) params.set("starting_after", cursor);
-    const response = await fetch(`https://api.tickettailor.com/v1/${resource}?${params}`, {
-      headers: { Authorization: authorization }, cache: "no-store", signal,
-    });
-    if (!response.ok) return null;
-    const body = await response.json();
-    if (!Array.isArray(body?.data) || !body.links || !("next" in body.links)
-        || body.data.some((row: unknown) => !row || typeof row !== "object")) return null;
-    rows.push(...body.data);
-    if (body.links.next === null || body.links.next === "") return rows;
-    const next = body.data.at(-1)?.id;
-    if (typeof body.links.next !== "string" || typeof next !== "string" || next === cursor) return null;
-    cursor = next;
-  }
-  return null;
-}
-
-export async function readDelegateEmailTicketSnapshot() {
-  const key = process.env.DELEGATE_EMAIL_TICKET_KEY || process.env.TICKET_TAILOR_API_KEY;
-  const event = process.env.TICKET_TAILOR_EVENT_ID;
-  if (!key || !event) return null;
-  const series = `es_${event}`;
-  const authorization = `Basic ${Buffer.from(`${key}:`).toString("base64")}`;
-  const [issued, orders] = await Promise.all([
-    readEmailTicketPages("issued_tickets", authorization, series),
-    readEmailTicketPages("orders", authorization, series).catch(() => null),
-  ]);
-  if (!issued) return null;
-  const admissions = issued.flatMap(row => {
-    const admission = toAdmission(row, series);
-    if (!admission) return [];
-    return [{ ...admission, email: typeof row.email === "string" ? row.email : null }];
-  });
-  const buyerByOrder = new Map<string, string>();
-  for (const order of orders ?? []) {
-    const summary = order.event_summary as { event_series_id?: string } | undefined;
-    if (summary?.event_series_id !== series || order.status !== "completed" || typeof order.id !== "string") continue;
-    const purchaser = extractPurchaser(order);
-    if (purchaser) buyerByOrder.set(order.id, purchaser.email);
-  }
-  return { admissions, buyerByOrder };
-}
-
 // Looks up whether an email has a completed order, straight from the Ticket
 // Tailor API. This is the reconciliation path that makes purchases detectable
 // WITHOUT a registered webhook (and without the custom domain needed for

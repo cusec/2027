@@ -3,7 +3,7 @@ import { isValidObjectId } from "mongoose";
 import { auth0 } from "@/lib/auth0";
 import connectMongoDB from "@/lib/mongodb";
 import { logAdminAction } from "@/lib/adminAuditLogger";
-import { loadAudience, refreshTicketRoster } from "@/lib/delegateEmail/audience";
+import { loadAudience } from "@/lib/delegateEmail/audience";
 import { audienceDigest, campaignDraft, countsForCampaign, type Campaign } from "@/lib/delegateEmail/campaigns";
 import { normalizeEmail, type DeliveryChannel } from "@/lib/delegateEmail/contracts";
 import { deliveryAvailable, parseDraft, sendEmail, senderConfiguration, testDeliveryMode } from "@/lib/delegateEmail/message";
@@ -77,9 +77,6 @@ export async function POST(request: Request) {
   await connectMongoDB();
 
   try {
-    if (body.action === "sync") {
-      return await refreshTicketRoster() ? json({ ok: true }) : failure("ticket-sync", 503);
-    }
     if (body.action === "add-test-recipient" || body.action === "remove-test-recipient") {
       const email = testAddress(body.email);
       if (!email) return failure("invalid-test-address");

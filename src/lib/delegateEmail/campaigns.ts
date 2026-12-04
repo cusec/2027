@@ -1,10 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 import connectMongoDB from "@/lib/mongodb";
-import { loadAudience, refreshTicketRoster, TICKET_MAX_AGE } from "./audience";
+import { loadAudience } from "./audience";
 import { normalizeEmail, type DeliveryChannel, type Draft } from "./contracts";
 import { deliveryAvailable, ProviderError, sendEmail } from "./message";
-import { EmailCampaign, EmailDelivery, EmailTicketRoster, EmailWorker } from "./models";
+import { EmailCampaign, EmailDelivery, EmailWorker } from "./models";
 
 import type { Recipient } from "./campaignFiles";
 import {
@@ -89,16 +89,7 @@ export async function runDeliveryBatch() {
     if (!campaign) return { status: "idle", processed: 0 };
     if (campaign.resumeAt && campaign.resumeAt > new Date()) return { status: "rate-limited", processed: 0 };
     const deadline = Date.now() + 35_000;
-    const needsTickets = campaign.filters.ticket !== "all" || campaign.purpose === "logistics";
-    if (needsTickets) {
-      const roster = await EmailTicketRoster.findById(process.env.TICKET_TAILOR_EVENT_ID ?? "").select("refreshedAt").lean<{ refreshedAt?: Date }>();
-      if (!roster?.refreshedAt || Date.now() - roster.refreshedAt.getTime() > TICKET_MAX_AGE / 2) {
-        const refreshed = await refreshTicketRoster().catch(() => false);
-        if (!refreshed) return { status: "ticket-data-unavailable", processed: 0 };
-      }
-    }
-
-    if (campaign.channel === "broadcast") return await runBroadcast(campaign, needsTickets);
+    if (campaign.channel === "broadcast") return await runBroadcast(campaign);
 
     // No provider calls happen before the complete approved snapshot is durable.
     await EmailDelivery.bulkWrite(campaign.snapshot.map(recipient => ({
@@ -113,7 +104,6 @@ export async function runDeliveryBatch() {
     while (processed < 12 && Date.now() < deadline) {
       if (!await EmailCampaign.exists({ _id: campaign._id, status: "queued" })) break;
       const audience = await loadAudience(campaign.filters, campaign.purpose);
-      if (needsTickets && (!audience.fresh || (campaign.filters.ticket === "prospective" && !audience.hasCompleteContacts))) return { status: "ticket-data-unavailable", processed };
       const delivery = await EmailDelivery.findOneAndUpdate(
         { campaign: campaign._id, status: { $in: ["pending", "sending"] }, availableAt: { $lte: new Date() } },
         { $set: { status: "sending", lease: token, availableAt: new Date(Date.now() + 90_000) } },
@@ -180,7 +170,7 @@ export async function runDeliveryBatch() {
 }
 
 
-async function runBroadcast(campaign: Campaign, needsTickets: boolean) {
+async function runBroadcast(campaign: Campaign) {
   const filter = { _id: campaign._id, status: "queued", channel: "broadcast", liveApproved: true };
   const set = (fields: Record<string, unknown>) => EmailCampaign.updateOne(filter, { $set: fields });
   const review = async (issue: string) => {
@@ -200,10 +190,6 @@ async function runBroadcast(campaign: Campaign, needsTickets: boolean) {
     }
 
     const audience = await loadAudience(campaign.filters, campaign.purpose);
-    if (needsTickets && (!audience.fresh || (campaign.filters.ticket === "prospective" && !audience.hasCompleteContacts))) {
-      await set({ "broadcast.issue": "broadcast-ticket-data" });
-      return { status: "ticket-data-unavailable", processed: 0 };
-    }
     const eligible = new Set(audience.recipients.map(row => row.email));
     if (!campaign.snapshot.length || campaign.snapshot.some(row => !eligible.has(row.email))) {
       return review("broadcast-audience-changed");

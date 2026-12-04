@@ -14,18 +14,6 @@ const testRecipientSchema = new Schema({
   _id: { type: String, required: true },
 }, { timestamps: true });
 
-const ticketRosterSchema = new Schema({
-  _id: { type: String, required: true },
-  refreshedAt: { type: Date, required: true },
-  tickets: [{
-    _id: false,
-    id: String,
-    orderId: String,
-    email: String,
-    buyerEmail: String,
-  }],
-});
-
 const filters = {
   ticket: String,
   schools: [String],
@@ -92,7 +80,6 @@ const workerSchema = new Schema({
 
 export const EmailTestRecipient = mongoose.models.DelegateEmailTestRecipient ?? mongoose.model("DelegateEmailTestRecipient", testRecipientSchema);
 export const EmailPreference = mongoose.models.DelegateEmailPreference ?? mongoose.model("DelegateEmailPreference", preferenceSchema);
-export const EmailTicketRoster = mongoose.models.DelegateEmailTicketRoster ?? mongoose.model("DelegateEmailTicketRoster", ticketRosterSchema);
 export const EmailCampaign = mongoose.models.DelegateEmailCampaign ?? mongoose.model("DelegateEmailCampaign", campaignSchema);
 export const EmailDelivery = mongoose.models.DelegateEmailDelivery ?? mongoose.model("DelegateEmailDelivery", deliverySchema);
 export const EmailWorker = mongoose.models.DelegateEmailWorker ?? mongoose.model("DelegateEmailWorker", workerSchema);

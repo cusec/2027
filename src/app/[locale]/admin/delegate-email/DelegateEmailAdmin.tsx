@@ -28,12 +28,8 @@ interface Preview {
   sendable: number;
   matched: number;
   reasons: { unknownTicket: number; noConsent: number; suppressed: number };
-  refreshedAt: string | null;
-  fresh: boolean;
-  admissions: number;
-  contacts: number;
   accounts: number;
-  linkedAccounts: number;
+  confirmedAccounts: number;
 }
 interface Saved extends Draft {
   id: string;
@@ -296,7 +292,6 @@ export default function DelegateEmailAdmin() {
             audienceDialog.current?.showModal();
             void loadAudiencePreview();
           }}>{t("preview")}</button>
-          <button type="button" disabled={busy} onClick={() => void run(async () => { clearReview(); await api({ action: "sync" }); }, "synced")}>{t("sync")}</button>
         </div>
         <dialog ref={audienceDialog} className="v2-email__preview-dialog" aria-labelledby="delegate-email-preview-title" onClick={event => {
           if (event.target === event.currentTarget) event.currentTarget.close();
@@ -314,9 +309,7 @@ export default function DelegateEmailAdmin() {
             {preview && <>
               <p><strong>{t("summary", { matched: preview.matched, sendable: preview.sendable })}</strong></p>
               <p>{t("skipSummary", preview.reasons)}</p>
-              <p>{t("accountCoverage", { accounts: preview.accounts, linkedAccounts: preview.linkedAccounts })}</p>
-              <p>{preview.fresh ? t("coverage", { contacts: preview.contacts, admissions: preview.admissions }) : t("stale")}</p>
-              {preview.refreshedAt && <p>{t("refreshedAt", { date: new Date(preview.refreshedAt).toLocaleString(locale) })}</p>}
+              <p>{t("accountCoverage", { accounts: preview.accounts, confirmedAccounts: preview.confirmedAccounts })}</p>
               {preview.emails.length > 0
                 ? <ul className="v2-email__recipient-list">{preview.emails.map(email => <li key={email}>{email}</li>)}</ul>
                 : <p>{t("emptyRecipientPreview")}</p>}

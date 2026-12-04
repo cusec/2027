@@ -2,12 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/mongodb", () => ({ default: vi.fn() }));
 vi.mock("@/lib/models", () => ({}));
-vi.mock("@/lib/ticketTailor", () => ({}));
-vi.mock("@/lib/participantReport", () => ({}));
 vi.mock("@/lib/institutions", () => import("../institutions"));
 vi.mock("@/lib/ticketWizardOptions", () => import("../ticketWizardOptions"));
 
-import { buildAudience, TICKET_MAX_AGE } from "./audience";
+import { buildAudience } from "./audience";
 import { createBroadcast, importRecipients } from "./broadcast";
 import { recipientCsv } from "./campaignFiles";
 import { defaultDraft } from "./contracts";
@@ -30,19 +28,17 @@ const profiles = [
 const preferences = [
   ...accounts.map(account => ({ _id: account.email, subscribed: true })),
 ].map(pref => pref._id === "optout@example.test" ? { ...pref, optOutAt: now } : pref);
-const roster = {
-  refreshedAt: now,
-  tickets: [{ id: "it_1", email: "guest@example.test", orderId: "or_1", buyerEmail: "buyer@example.test" }],
-};
+const registeredTickets = [
+  { linkedEmail: "guest@example.test", name: "Pat Delegate", isLinked: true },
+  { linkedEmail: "buyer@example.test", name: "Taylor Buyer", isLinked: false },
+];
 
 function audience(overrides: Partial<Parameters<typeof buildAudience>[0]> = {}) {
   return buildAudience({
-    accounts, profiles, preferences, roster,
+    accounts, profiles, preferences, registeredTickets,
     signups: new Map([["optout@example.test", "Opted out"]]),
-    buyerEmails: new Set(["buyer@example.test"]),
     filters: { ...defaultDraft.filters, ticket: "prospective", headDelegate: true, province: "ON" },
     purpose: "promotion",
-    now: now.getTime(),
     ...overrides,
   });
 }
@@ -59,13 +55,59 @@ describe("delegate audience", () => {
   it("excludes a group guest, the buyer, and a historical opt-out from a promo reminder", () => {
     const result = audience();
     expect(result.recipients.map(row => row.email)).toEqual(["lead@example.test"]);
-    expect(result.reasons.unknownTicket).toBe(1);
+    expect(result.reasons.unknownTicket).toBe(0);
     expect(result.reasons.suppressed).toBe(1);
   });
 
-  it("never treats stale or masked ticket data as proof that an account has no ticket", () => {
-    expect(audience({ now: now.getTime() + TICKET_MAX_AGE + 1 }).recipients).toEqual([]);
-    expect(audience({ roster: { ...roster, tickets: [{ id: "it_1" }] } }).recipients).toEqual([]);
+  it("shows confirmed delegates using on-file purchase emails joined to their schools", () => {
+    const result = audience({
+      filters: { ...defaultDraft.filters, ticket: "confirmed", schools: ["carleton"], province: "ON" },
+      accounts: [{ ...accounts[0], email: "login@example.test", linked_email: "GUEST@example.test" }, accounts[1]],
+      profiles: [{ ...profiles[0], school: "carleton" }, profiles[1]],
+    });
+    expect(result.recipients).toEqual([{ email: "guest@example.test", firstName: "Pat" }]);
+    expect(result.confirmedAccounts).toBe(2);
+  });
+
+  it("includes a stored purchase without an account for unfiltered logistics only", () => {
+    const input = { accounts: [], profiles: [], registeredTickets: [registeredTickets[1]], purpose: "logistics" as const };
+    expect(audience({ ...input, filters: defaultDraft.filters }).recipients)
+      .toEqual([{ email: "buyer@example.test", firstName: "Taylor" }]);
+    expect(audience({ ...input, filters: { ...defaultDraft.filters, schools: ["carleton"] } }).recipients).toEqual([]);
+    expect(audience({
+      ...input, preferences: [], purpose: "promotion", filters: { ...defaultDraft.filters, ticket: "confirmed" },
+    }).reasons.noConsent).toBe(1);
+  });
+
+  it("withholds accounts with unresolved purchase aliases from no-ticket campaigns", () => {
+    const result = audience({
+      registeredTickets: [{ ...registeredTickets[0], studentEmail: "buyer@example.test" }],
+    });
+    expect(result.recipients.map(row => row.email)).toEqual(["lead@example.test"]);
+    expect(result.reasons.unknownTicket).toBe(1);
+  });
+
+  it("recognizes a legacy linked alias and gives the attached account precedence over the buyer login", () => {
+    const filters = { ...defaultDraft.filters, schools: ["carleton"] };
+    const result = audience({
+      accounts: [
+        { _id: "buyer", email: "guest@example.test" },
+        { _id: "ottawa", email: "login@example.test", linked_email: "alternate@example.test" },
+      ],
+      profiles: [{ ...profiles[0], school: "carleton" }],
+      registeredTickets: [{ ...registeredTickets[0], studentEmail: "alternate@example.test" }],
+      filters, purpose: "logistics",
+    });
+    expect(result.recipients).toEqual([{ email: "guest@example.test", firstName: "Pat" }]);
+    expect(result.confirmedAccounts).toBe(1);
+  });
+
+  it("does not bring an inactive ticket holder back in as an unclaimed purchase", () => {
+    expect(audience({
+      accounts: [{ ...accounts[0], active: false }],
+      registeredTickets: [registeredTickets[0]],
+      filters: defaultDraft.filters, purpose: "logistics",
+    }).recipients).toEqual([]);
   });
 
   it("separates resume uploads from Resume Roast opt-in and skips promos without consent", () => {
