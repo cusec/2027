@@ -1,3 +1,4 @@
+import DelegateEmailPreference from "@/app/components/TicketWizard/DelegateEmailPreference";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -84,5 +85,6 @@ export default async function ProfilePage() {
     <AeroDock user={session.user as Auth0User} dbUser={dbUser} linkedEmail={user.linked_email} baseURL={baseURL}
       huntOpen={huntOpen} submissionsOpen={huntOpen && process.env.SUBMISSIONS_ENABLED === "true"} />
     <AttendeeProfile initial={data} baseURL={baseURL} />
+    <DelegateEmailPreference />
   </div>;
 }

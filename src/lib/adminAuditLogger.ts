@@ -17,7 +17,8 @@ interface LogAdminActionParams {
     | "submission"
     | "team"
     | "demographics"
-    | "speaker";
+    | "speaker"
+    | "delegateEmail";
   targetUserEmail?: string;
   resourceId?: string;
   details?: LoggableData;

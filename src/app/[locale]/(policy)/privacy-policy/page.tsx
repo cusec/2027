@@ -75,6 +75,24 @@ export default function PrivacyPolicyPage() {
           related event updates. Each email includes a way to unsubscribe.
         </p>
 
+        <h3>Conference email</h3>
+        <p>
+          You can opt in to receive CUSEC 2027 announcements, ticket reminders
+          and offers. We record your email address, when and where you opted in,
+          and your unsubscribe preference. We use registration and ticket
+          information to choose relevant updates, such as a reminder for
+          someone without a ticket or travel information for a particular
+          school. We also use ticket contact details to send conference
+          logistics to confirmed delegates.
+        </p>
+        <p>
+          Our email delivery provider receives the address and message needed
+          to deliver each email. We record delivery results and use bounces,
+          complaints and unsubscribes to update our mailing lists. You can
+          unsubscribe from promotional emails using the link in the message
+          or change your preference from your account.
+        </p>
+
         <h3>The delegate survey</h3>
         <p>
           After creating an account you are asked a short set of questions that

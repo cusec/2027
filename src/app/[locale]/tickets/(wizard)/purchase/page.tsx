@@ -1,3 +1,4 @@
+import DelegateEmailPreference from "@/app/components/TicketWizard/DelegateEmailPreference";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getAttendeeSession } from "@/lib/attendeeSession";
 import { redirect } from "@/i18n/navigation";
@@ -83,6 +84,7 @@ export default async function PurchasePage() {
         huntOpen={huntOpen}
         baseURL={await getBaseUrl()}
       />
+      <DelegateEmailPreference />
     </div>
   );
 }

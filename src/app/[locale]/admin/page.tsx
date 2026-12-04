@@ -44,6 +44,11 @@ export default async function AdminPage({ params }: { params: Promise<{ locale: 
                     </Link>
                   )}
                   {admin && (
+                    <Link className="v2-admin__tool" href="/admin/delegate-email">
+                      <h2>{t("delegate-email-title")}</h2><p>{t("delegate-email-body")}</p><span>{t("open")}</span>
+                    </Link>
+                  )}
+                  {admin && (
                     <form action="/api/admin/event-signups" method="get" className="v2-admin__tool">
                       <h2>{t("export-title")}</h2><p>{t("export-body")}</p>
                       <button className="v2-admin__tool-action" type="submit">{t("download")}</button>

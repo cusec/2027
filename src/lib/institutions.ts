@@ -266,6 +266,12 @@ const INSTITUTION_CITIES: Record<string, InstitutionCity> = {
 export const institutionCity = (value: string): InstitutionCity | null =>
   INSTITUTION_CITIES[value] ?? null;
 
+export function institutionMatchesProvince(value: string, province: string): boolean {
+  if (!province) return true;
+  const location = institutionCity(value);
+  return location?.country === "CA" && location.region === province;
+}
+
 /** Schools with a head delegate this year: the only options in the delegation picker. */
 export const DELEGATION_SCHOOLS: string[] = [
   "carleton",
