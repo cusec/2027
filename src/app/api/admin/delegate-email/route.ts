@@ -9,7 +9,8 @@ import { normalizeEmail, type DeliveryChannel } from "@/lib/delegateEmail/contra
 import { deliveryAvailable, parseDraft, sendEmail, senderConfiguration, testDeliveryMode } from "@/lib/delegateEmail/message";
 import { broadcastAvailable, broadcastDraftIsSupported, broadcastLimit } from "@/lib/delegateEmail/broadcast";
 import { gmailExportAvailable, recipientCsv } from "@/lib/delegateEmail/campaignFiles";
-import { EmailCampaign, EmailDelivery, EmailPreference, EmailTestRecipient } from "@/lib/delegateEmail/models";
+import { EmailCampaign, EmailDelivery, EmailNewsletterContact, EmailPreference, EmailTestRecipient } from "@/lib/delegateEmail/models";
+import { parseNewsletterImport } from "@/lib/delegateEmail/newsletter";
 
 export const maxDuration = 60;
 const previewPageSize = 25;
@@ -77,6 +78,27 @@ export async function POST(request: Request) {
   await connectMongoDB();
 
   try {
+    if (body.action === "import-newsletter") {
+      if (body.consentConfirmed !== true) return failure("newsletter-consent");
+      const imported = parseNewsletterImport(body.contacts);
+      if (!imported) return failure("newsletter-import-limit");
+      const { emails, invalid, duplicates } = imported;
+      if (!emails.length) return failure("newsletter-no-valid-addresses");
+      const importedAt = new Date();
+      const saved = await EmailNewsletterContact.bulkWrite(emails.map(email => ({
+        updateOne: {
+          filter: { _id: email },
+          update: { $setOnInsert: { importedAt, importedBy: actor.email } },
+          upsert: true,
+        },
+      })), { ordered: false });
+      const counts = { added: saved.upsertedCount, skipped: duplicates + saved.matchedCount, invalid };
+      await logAdminAction({
+        adminEmail: actor.email, action: "DELEGATE_EMAIL_NEWSLETTER_IMPORT",
+        resourceType: "delegateEmail", details: counts,
+      });
+      return json(counts);
+    }
     if (body.action === "add-test-recipient" || body.action === "remove-test-recipient") {
       const email = testAddress(body.email);
       if (!email) return failure("invalid-test-address");

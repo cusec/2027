@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { State } from "country-state-city";
 import { INSTITUTIONS, institutionMatchesProvince } from "@/lib/institutions";
 import { ATTENDEE_TYPE_OPTIONS, TECH_AREA_OPTIONS, optionLabel } from "@/lib/ticketWizardOptions";
-import { defaultDraft, type DeliveryChannel, type Draft, type Filters } from "@/lib/delegateEmail/contracts";
+import { audienceSources, defaultDraft, newsletterImportMaxLength, type AudienceSource, type DeliveryChannel, type Draft, type Filters } from "@/lib/delegateEmail/contracts";
 
 const endpoint = "/api/admin/delegate-email";
 const outcomeStates = ["pending", "sending", "accepted", "delivered", "bounced", "complained", "skipped", "failed", "review"];
@@ -30,6 +30,11 @@ interface Preview {
   reasons: { unknownTicket: number; noConsent: number; suppressed: number };
   accounts: number;
   confirmedAccounts: number;
+}
+interface NewsletterImportResult {
+  added: number;
+  skipped: number;
+  invalid: number;
 }
 interface Saved extends Draft {
   id: string;
@@ -73,6 +78,10 @@ export default function DelegateEmailAdmin() {
   const [newTestEmail, setNewTestEmail] = useState("");
   const [testEmail, setTestEmail] = useState("");
   const [suppress, setSuppress] = useState("");
+  const [newsletterContacts, setNewsletterContacts] = useState("");
+  const [newsletterConsent, setNewsletterConsent] = useState(false);
+  const [newsletterResult, setNewsletterResult] = useState<NewsletterImportResult | null>(null);
+  const newsletterFile = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -84,6 +93,7 @@ export default function DelegateEmailAdmin() {
 
   const editable = !saved || saved.status === "draft";
   const selectedTestEmail = list?.testRecipients.includes(testEmail) ? testEmail : "";
+  const audienceSource = draft.purpose === "logistics" ? "delegates" : draft.filters.source ?? "delegates";
   const canTest = saved && !dirty && editable && selectedTestEmail && list?.testMode !== "disabled";
   const review = preview && preview.sendable > 0 && saved && !dirty;
   const needsTest = Boolean(channel && channel !== "gmail" && !saved?.tested);
@@ -239,8 +249,57 @@ export default function DelegateEmailAdmin() {
       </section>
 
       <section className="v2-campaign__section">
-        <h2>{t("audience")}</h2>
+        <h2>{t("newsletterContacts")}</h2>
+        <p>{t("newsletterImportHelp")}</p>
         <fieldset className="v2-email__filters" disabled={busy}>
+          <div className="v2-email__fields">
+            <label>{t("newsletterFile")} <input ref={newsletterFile} type="file" accept=".csv,.txt,text/csv,text/plain" onChange={event => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              void run(async () => {
+                setNewsletterResult(null);
+                setNewsletterConsent(false);
+                setNewsletterContacts("");
+                if (file.size > newsletterImportMaxLength) {
+                  event.target.value = "";
+                  throw new Error("newsletter-import-limit");
+                }
+                setNewsletterContacts(await file.text());
+              });
+            }} /></label>
+            <label>{t("newsletterAddresses")} <textarea rows={4} maxLength={newsletterImportMaxLength} value={newsletterContacts} onChange={event => {
+              setNewsletterContacts(event.target.value);
+              setNewsletterConsent(false);
+              setNewsletterResult(null);
+              if (newsletterFile.current) newsletterFile.current.value = "";
+            }} /></label>
+          </div>
+          <div className="v2-email__actions">
+            <label><input type="checkbox" checked={newsletterConsent} onChange={event => setNewsletterConsent(event.target.checked)} /> {t("newsletterConsent")}</label>
+            <button type="button" disabled={!newsletterConsent || !newsletterContacts.trim()} onClick={() => {
+              void run(async () => {
+                clearReview();
+                const result = await api<NewsletterImportResult>({ action: "import-newsletter", contacts: newsletterContacts, consentConfirmed: newsletterConsent });
+                setNewsletterResult(result);
+                setNewsletterContacts("");
+                setNewsletterConsent(false);
+                if (newsletterFile.current) newsletterFile.current.value = "";
+              });
+            }}>{t("newsletterImport")}</button>
+          </div>
+          {newsletterResult && <p role="status">{t("newsletterImported", { ...newsletterResult })}</p>}
+        </fieldset>
+      </section>
+
+      <section className="v2-campaign__section">
+        <h2>{t("audience")}</h2>
+        {draft.purpose === "promotion" && <div className="v2-email__actions">
+          <label>{t("audienceSource")} <select disabled={busy || !editable} value={audienceSource} onChange={event => filter("source", event.target.value as AudienceSource)}>
+            {audienceSources.map(source => <option key={source} value={source}>{t(`audienceSources.${source}`)}</option>)}
+          </select></label>
+          {audienceSource === "both" && <p>{t("combinedAudienceHelp")}</p>}
+        </div>}
+        {audienceSource !== "newsletter" && <fieldset className="v2-email__filters" disabled={busy}>
           <div className="v2-email__fields v2-email__audience-fields">
             <label>{t("ticket")} <select value={draft.filters.ticket} disabled={draft.purpose === "logistics"} onChange={event => filter("ticket", event.target.value as Filters["ticket"])}>
               {(["all", "confirmed", "prospective"] as const).map(value => <option key={value} value={value}>{t(value)}</option>)}
@@ -285,7 +344,7 @@ export default function DelegateEmailAdmin() {
             </label>)}
           </div>
           <p>{t("filterHelp")}</p>
-        </fieldset>
+        </fieldset>}
         <div className="v2-email__actions">
           <button type="button" aria-haspopup="dialog" aria-disabled={busy} onClick={() => {
             if (busy) return;
@@ -309,7 +368,7 @@ export default function DelegateEmailAdmin() {
             {preview && <>
               <p><strong>{t("summary", { matched: preview.matched, sendable: preview.sendable })}</strong></p>
               <p>{t("skipSummary", preview.reasons)}</p>
-              <p>{t("accountCoverage", { accounts: preview.accounts, confirmedAccounts: preview.confirmedAccounts })}</p>
+              {audienceSource !== "newsletter" && <p>{t("accountCoverage", { accounts: preview.accounts, confirmedAccounts: preview.confirmedAccounts })}</p>}
               {preview.emails.length > 0
                 ? <ul className="v2-email__recipient-list">{preview.emails.map(email => <li key={email}>{email}</li>)}</ul>
                 : <p>{t("emptyRecipientPreview")}</p>}

@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { ATTENDEE_TYPE_OPTIONS, TECH_AREA_OPTIONS } from "@/lib/ticketWizardOptions";
 import { INSTITUTIONS } from "@/lib/institutions";
-import { normalizeEmail, type Draft, type Filters } from "./contracts";
+import { audienceSources, normalizeEmail, type Draft, type Filters } from "./contracts";
 
 export function parseDraft(value: unknown): Draft | null {
   if (!value || typeof value !== "object") return null;
@@ -13,12 +13,14 @@ export function parseDraft(value: unknown): Draft | null {
   if (input.purpose !== "promotion" && input.purpose !== "logistics") return null;
   const filters = input.filters;
   if (!filters || !["all", "confirmed", "prospective"].includes(filters.ticket)) return null;
+  if (filters.source !== undefined && !audienceSources.includes(filters.source)) return null;
   if (!validOptions(filters.schools, INSTITUTIONS.map(school => school.value))
       || !validOptions(filters.attendeeTypes, ATTENDEE_TYPE_OPTIONS.map(option => option.value))
       || !validOptions(filters.interests, TECH_AREA_OPTIONS.map(option => option.value))) return null;
   if (typeof filters.province !== "string" || !/^(?:[A-Z]{2})?$/.test(filters.province)) return null;
   if ([filters.headDelegate, filters.resume, filters.resumeRoast].some(value => typeof value !== "boolean")) return null;
   const normalized: Filters = {
+    ...(input.purpose === "promotion" && filters.source && { source: filters.source }),
     ticket: input.purpose === "logistics" ? "confirmed" : filters.ticket,
     schools: [...new Set(filters.schools)].sort(),
     province: filters.province,

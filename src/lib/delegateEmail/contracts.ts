@@ -2,8 +2,13 @@ export type DeliveryChannel = "direct" | "broadcast" | "gmail";
 
 export type TicketFilter = "all" | "confirmed" | "prospective";
 export type Purpose = "promotion" | "logistics";
+export const audienceSources = ["delegates", "newsletter", "both"] as const;
+export type AudienceSource = typeof audienceSources[number];
+export const newsletterImportLimit = 5_000;
+export const newsletterImportMaxLength = 1_500_000;
 
 export interface Filters {
+  source?: AudienceSource;
   ticket: TicketFilter;
   schools: string[];
   province: string;

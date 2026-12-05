@@ -11,6 +11,7 @@ import { recipientCsv } from "./campaignFiles";
 import { defaultDraft } from "./contracts";
 import { institutionMatchesProvince } from "../institutions";
 import { deliveryAvailable, parseDraft, sendEmail, testDeliveryMode } from "./message";
+import { parseNewsletterImport } from "./newsletter";
 
 const now = new Date("2026-12-03T16:00:00Z");
 const accounts = [
@@ -44,6 +45,40 @@ function audience(overrides: Partial<Parameters<typeof buildAudience>[0]> = {}) 
 }
 
 describe("delegate audience", () => {
+  it("adds newsletter contacts independently of the delegate filters and deduplicates addresses", () => {
+    const result = audience({
+      filters: { ...defaultDraft.filters, ticket: "confirmed", schools: ["uottawa"], source: "both" },
+      newsletterEmails: ["GUEST@example.test", "updates@example.test", "optout@example.test", "blocked@example.test"],
+      preferences: [...preferences, { _id: "blocked@example.test", blockedAt: now }],
+    });
+    expect(result.recipients).toEqual([
+      { email: "buyer@example.test", firstName: "" },
+      { email: "guest@example.test", firstName: "Pat" },
+      { email: "updates@example.test", firstName: "" },
+    ]);
+    expect(result.reasons.suppressed).toBe(2);
+  });
+
+  it("uses an imported subscription for the combined audience and counts it once", () => {
+    const result = audience({
+      filters: { ...defaultDraft.filters, source: "both" },
+      accounts: [accounts[2]], preferences: [], signups: new Map(), registeredTickets: [],
+      newsletterEmails: ["lead@example.test"],
+    });
+    expect(result.recipients).toEqual([{ email: "lead@example.test", firstName: "" }]);
+    expect(result.matched).toBe(1);
+    expect(result.reasons.noConsent).toBe(0);
+  });
+
+  it("supports newsletter-only promotions and keeps imported contacts out of logistics", () => {
+    const input = {
+      filters: { ...defaultDraft.filters, source: "newsletter" as const },
+      newsletterEmails: ["updates@example.test"],
+    };
+    expect(audience(input).recipients.map(row => row.email)).toEqual(["updates@example.test"]);
+    expect(audience({ ...input, purpose: "logistics" }).recipients.map(row => row.email))
+      .toEqual(["buyer@example.test", "guest@example.test"]);
+  });
   it("matches school locations by Canadian province and leaves unknown schools available without a province", () => {
     expect(institutionMatchesProvince("uottawa", "ON")).toBe(true);
     expect(institutionMatchesProvince("mcgill", "ON")).toBe(false);
@@ -126,6 +161,13 @@ describe("delegate audience", () => {
       filters, accounts: alternate, purpose: "logistics",
       preferences: [{ _id: "guest@example.test", blockedAt: now }],
     }).recipients).toEqual([]);
+  });
+});
+
+describe("newsletter imports", () => {
+  it("accepts a one-column spreadsheet export and reports invalid and duplicate rows", () => {
+    expect(parseNewsletterImport('\uFEFF"Email"\r\n"Fan@Example.test"\r\nfan@example.test\r\ninvalid,name\r\n'))
+      .toEqual({ emails: ["fan@example.test"], duplicates: 1, invalid: 1 });
   });
 });
 

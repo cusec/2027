@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose";
+import { audienceSources } from "./contracts";
 
 const preferenceSchema = new Schema({
   _id: { type: String, required: true },
@@ -14,7 +15,14 @@ const testRecipientSchema = new Schema({
   _id: { type: String, required: true },
 }, { timestamps: true });
 
+const newsletterContactSchema = new Schema({
+  _id: { type: String, required: true },
+  importedAt: { type: Date, required: true },
+  importedBy: { type: String, required: true },
+});
+
 const filters = {
+  source: { type: String, enum: audienceSources },
   ticket: String,
   schools: [String],
   province: String,
@@ -79,6 +87,7 @@ const workerSchema = new Schema({
 });
 
 export const EmailTestRecipient = mongoose.models.DelegateEmailTestRecipient ?? mongoose.model("DelegateEmailTestRecipient", testRecipientSchema);
+export const EmailNewsletterContact = mongoose.models.DelegateEmailNewsletterContact ?? mongoose.model("DelegateEmailNewsletterContact", newsletterContactSchema);
 export const EmailPreference = mongoose.models.DelegateEmailPreference ?? mongoose.model("DelegateEmailPreference", preferenceSchema);
 export const EmailCampaign = mongoose.models.DelegateEmailCampaign ?? mongoose.model("DelegateEmailCampaign", campaignSchema);
 export const EmailDelivery = mongoose.models.DelegateEmailDelivery ?? mongoose.model("DelegateEmailDelivery", deliverySchema);

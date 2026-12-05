@@ -5,7 +5,7 @@ const mock = vi.hoisted(() => ({
   session: vi.fn(), loadAudience: vi.fn(), deliveryAvailable: vi.fn(),
   findById: vi.fn(), update: vi.fn(), audit: vi.fn(), sendEmail: vi.fn(),
   testDeliveryMode: vi.fn(), testRecipientExists: vi.fn(), addTestRecipient: vi.fn(),
-  broadcastAvailable: vi.fn(),
+  broadcastAvailable: vi.fn(), importContacts: vi.fn(),
 }));
 
 vi.mock("@/lib/auth0", () => ({ auth0: { getSession: mock.session } }));
@@ -16,6 +16,7 @@ vi.mock("./audience", () => ({ loadAudience: mock.loadAudience }));
 vi.mock("@/lib/delegateEmail/models", () => ({
   EmailCampaign: { findById: mock.findById, updateOne: mock.update },
   EmailTestRecipient: { exists: mock.testRecipientExists, updateOne: mock.addTestRecipient },
+  EmailNewsletterContact: { bulkWrite: mock.importContacts },
 }));
 vi.mock("@/lib/delegateEmail/message", async () => ({
   ...await import("./message"),
@@ -25,6 +26,7 @@ vi.mock("@/lib/delegateEmail/message", async () => ({
 }));
 vi.mock("@/lib/delegateEmail/campaigns", () => import("./campaigns"));
 vi.mock("@/lib/delegateEmail/contracts", () => import("./contracts"));
+vi.mock("@/lib/delegateEmail/newsletter", () => import("./newsletter"));
 vi.mock("@/lib/delegateEmail/campaignFiles", () => import("./campaignFiles"));
 vi.mock("@/lib/delegateEmail/broadcast", async () => ({ ...await import("./broadcast"), broadcastAvailable: mock.broadcastAvailable }));
 vi.mock("@/lib/institutions", () => import("../institutions"));
@@ -65,6 +67,24 @@ describe("delegate campaign confirmation", () => {
     const response = await POST(makeRequest(audienceDigest([])));
     expect(await response.json()).toEqual({ error: "audience-changed" });
     expect(mock.update).not.toHaveBeenCalled();
+  });
+
+  it("requires consent confirmation and inserts contacts without updating existing records", async () => {
+    const body = { action: "import-newsletter", contacts: "A@example.test\na@example.test\nb@example.test\ninvalid" };
+    expect((await POST(request(body))).status).toBe(400);
+    expect(mock.importContacts).not.toHaveBeenCalled();
+
+    mock.importContacts.mockResolvedValue({ upsertedCount: 1, matchedCount: 1 });
+    const response = await POST(request({ ...body, consentConfirmed: true }));
+    expect(await response.json()).toEqual({ added: 1, skipped: 2, invalid: 1 });
+    expect(mock.importContacts).toHaveBeenCalledWith(["a@example.test", "b@example.test"].map(email => ({
+      updateOne: {
+        filter: { _id: email },
+        update: { $setOnInsert: { importedAt: expect.any(Date), importedBy: "staff@cusec.net" } },
+        upsert: true,
+      },
+    })), { ordered: false });
+    expect(mock.sendEmail).not.toHaveBeenCalled();
   });
 
   it("previews all eligible addresses in pages tied to the reviewed audience", async () => {

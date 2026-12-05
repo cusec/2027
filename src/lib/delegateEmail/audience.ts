@@ -2,7 +2,7 @@ import connectMongoDB from "@/lib/mongodb";
 import { DemographicInfo, EventSignup, RegisteredUser, User } from "@/lib/models";
 import { DELEGATION_SCHOOLS, institutionMatchesProvince } from "@/lib/institutions";
 import { normalizeEmail, type Filters, type Purpose } from "./contracts";
-import { EmailPreference } from "./models";
+import { EmailNewsletterContact, EmailPreference } from "./models";
 
 interface Account {
   _id: unknown;
@@ -41,8 +41,10 @@ export function buildAudience(input: {
   registeredTickets: RegisteredTicket[];
   filters: Filters;
   purpose: Purpose;
+  newsletterEmails?: string[];
 }) {
-  const { accounts, profiles, signups, preferences, registeredTickets, filters, purpose } = input;
+  const { accounts, profiles, signups, preferences, registeredTickets, filters, purpose, newsletterEmails = [] } = input;
+  const source = purpose === "logistics" ? "delegates" : filters.source ?? "delegates";
   const ticketsByEmail = new Map<string, RegisteredTicket>();
   const ticketsByAlias = new Map<string, Set<string>>();
   for (const ticket of registeredTickets) {
@@ -84,13 +86,16 @@ export function buildAudience(input: {
   const profileByUser = new Map(profiles.map(profile => [String(profile.user), profile]));
   const recipients: { email: string; firstName: string }[] = [];
   const seen = new Set<string>();
+  const matchedEmails = new Set<string>();
+  const eligibleAddresses = new Set<string>();
+  const withoutConsent = new Set<string>();
   const reasons = { unknownTicket: 0, noConsent: 0, suppressed: 0 };
   let matched = 0;
   let activeAccounts = 0;
   let confirmedAccounts = 0;
 
   function consider(email: string, firstName: string, profile: Profile | undefined, ticket: "confirmed" | "prospective" | "unknown", aliases: string[] = []) {
-    if (!email || seen.has(email) || aliases.some(alias => seen.has(alias))) return;
+    if (source === "newsletter" || !email || seen.has(email) || aliases.some(alias => seen.has(alias))) return;
     if (filters.schools.length && !filters.schools.includes(profile?.school ?? "")) return;
     if (!institutionMatchesProvince(profile?.school ?? "", filters.province)) return;
     if (filters.headDelegate && !DELEGATION_SCHOOLS.includes(profile?.school ?? "")) return;
@@ -103,6 +108,7 @@ export function buildAudience(input: {
       return;
     }
     matched++;
+    matchedEmails.add(email);
     seen.add(email);
     for (const alias of aliases) {
       if (alias) seen.add(alias);
@@ -114,9 +120,11 @@ export function buildAudience(input: {
     }
     if (purpose === "promotion" && !pref?.subscribed && !signups.has(email)) {
       reasons.noConsent++;
+      withoutConsent.add(email);
       return;
     }
     recipients.push({ email, firstName });
+    for (const address of [email, ...aliases]) eligibleAddresses.add(address);
   }
 
   for (const account of accounts) {
@@ -149,6 +157,20 @@ export function buildAudience(input: {
   if (filters.ticket === "all" && purpose === "promotion") {
     for (const [email, name] of signups) consider(email, name, undefined, "unknown");
   }
+  if (source !== "delegates") {
+    for (const email of new Set(newsletterEmails.map(normalizeEmail))) {
+      if (!email || eligibleAddresses.has(email)) continue;
+      const alreadyMatched = matchedEmails.has(email);
+      const pref = prefByEmail.get(email);
+      if (!alreadyMatched) matched++;
+      if (pref?.blockedAt || pref?.optOutAt) {
+        if (!alreadyMatched) reasons.suppressed++;
+        continue;
+      }
+      if (withoutConsent.has(email)) reasons.noConsent--;
+      recipients.push({ email, firstName: "" });
+    }
+  }
   recipients.sort((a, b) => a.email.localeCompare(b.email));
   return {
     recipients, matched, reasons, accounts: activeAccounts, confirmedAccounts,
@@ -158,15 +180,19 @@ export function buildAudience(input: {
 export async function loadAudience(filters: Filters, purpose: Purpose) {
   await connectMongoDB();
   const meetupEvents = (process.env.DELEGATE_EMAIL_MEETUP_EVENTS ?? "").split(",").map(event => event.trim()).filter(Boolean);
-  const [accounts, profiles, signups, preferences, registeredTickets] = await Promise.all([
+  const [accounts, profiles, signups, preferences, registeredTickets, newsletter] = await Promise.all([
     User.find({}).select("email linked_email active").lean<Account[]>(),
     DemographicInfo.find({}).select("user firstName school attendeeType resumePublicId resumeRoast techAreas").lean<Profile[]>(),
     EventSignup.find({ event: { $in: meetupEvents }, consentedAt: { $ne: null } }).select("email name").lean<{ email: string; name: string }[]>(),
     EmailPreference.find({}).lean<ContactPreference[]>(),
     RegisteredUser.find({}).select("linkedEmail personalEmail studentEmail name isLinked").lean<RegisteredTicket[]>(),
+    purpose === "promotion" && (filters.source === "newsletter" || filters.source === "both")
+      ? EmailNewsletterContact.find({}).select("_id").lean<{ _id: string }[]>()
+      : [],
   ]);
   return buildAudience({
     accounts, profiles, preferences, registeredTickets, filters, purpose,
+    newsletterEmails: newsletter.map(row => row._id),
     signups: new Map(signups.map(row => [normalizeEmail(row.email), (row.name || "").trim().split(/\s+/, 1)[0]])),
   });
 }
