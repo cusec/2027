@@ -38,7 +38,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "bad-json" }, { status: 400 });
   }
 
-  if (!["order.created", "order.updated"].includes(envelope.event ?? "")) return NextResponse.json({ ok: true, skipped: "event" });
+  // Ticket Tailor documents uppercase event names. Accept both spellings.
+  const event = typeof envelope?.event === "string" ? envelope.event.toLowerCase() : "";
+  if (!["order.created", "order.updated"].includes(event)) return NextResponse.json({ ok: true, skipped: "event" });
   const eventId = process.env.TICKET_TAILOR_EVENT_ID;
   if (!eventId || !belongsToEvent(envelope.payload ?? {}, eventId)) return NextResponse.json({ ok: true, skipped: "event-mismatch" });
   const orderIdForVip = envelope.payload?.id;
