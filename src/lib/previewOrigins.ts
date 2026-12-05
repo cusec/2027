@@ -1,6 +1,7 @@
 type PreviewEnv = {
   NODE_ENV?: string;
   VERCEL_ENV?: string;
+  VERCEL_GIT_COMMIT_REF?: string;
   VERCEL_BRANCH_URL?: string;
   VERCEL_URL?: string;
   AUTH0_PREVIEW_CLIENT_ID?: string;
@@ -10,8 +11,9 @@ type PreviewEnv = {
 export function previewOrigins(env: PreviewEnv = process.env): string[] {
   if (env.VERCEL_ENV !== "preview") return [];
 
+  const stagingHost = env.VERCEL_GIT_COMMIT_REF === "staging" ? "2027-delta.cusec.net" : undefined;
   return [...new Set(
-    [env.VERCEL_BRANCH_URL, env.VERCEL_URL]
+    [env.VERCEL_BRANCH_URL, env.VERCEL_URL, stagingHost]
       .filter((host): host is string => Boolean(host))
       .map((host) => `https://${host}`),
   )];
