@@ -29,9 +29,11 @@ const eventJsonLd = {
 		"The 26th Canadian University Software Engineering Conference, January 7 to 9, 2027 in Montr\u00e9al, QC.",
 	location: {
 		"@type": "Place",
-		name: "Montr\u00e9al, QC",
+		name: "Centre Mont-Royal",
 		address: {
 			"@type": "PostalAddress",
+			streetAddress: "2200 rue Mansfield",
+			postalCode: "H3A 3R8",
 			addressLocality: "Montr\u00e9al",
 			addressRegion: "QC",
 			addressCountry: "CA",

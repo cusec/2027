@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { analyticsAttributes } from "@/lib/analytics/events";
 import { trackEvent } from "@/lib/analytics/client";
 
@@ -22,6 +23,11 @@ export default function V2Faq() {
 		b: (chunks: ReactNode) => <strong>{chunks}</strong>,
 		ul: (chunks: ReactNode) => <ul className="v2-pad__list">{chunks}</ul>,
 		li: (chunks: ReactNode) => <li>{chunks}</li>,
+		venue: (chunks: ReactNode) => <a href="#venue">{chunks}</a>,
+		schedule: (chunks: ReactNode) => <Link href="/schedule">{chunks}</Link>,
+		speakers: (chunks: ReactNode) => <Link href="/speakers">{chunks}</Link>,
+		sponsors: (chunks: ReactNode) => <Link href="/sponsors">{chunks}</Link>,
+		tickets: (chunks: ReactNode) => <Link href="/tickets">{chunks}</Link>,
 		email: (chunks: ReactNode) => (
 			<a
 				href="mailto:info@cusec.net"

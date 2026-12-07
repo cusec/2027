@@ -479,3 +479,48 @@
         transform: none;
     }
 }
+
+.v2-dawn__venue {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    align-items: center;
+    gap: clamp(22px, 4vw, 50px);
+    max-width: 900px;
+    margin: clamp(34px, 6vw, 78px) auto 0;
+    scroll-margin-top: calc(var(--v2-nav-h) + 24px);
+}
+
+.v2-dawn__venue-copy address {
+    margin-block: 12px 22px;
+    font-style: normal;
+}
+
+.v2-dawn__venue-photo {
+    margin: 0;
+}
+
+.v2-dawn__venue-photo img {
+    display: block;
+    width: 100%;
+    height: clamp(215px, 28vw, 325px);
+    object-fit: cover;
+    object-position: center top;
+    border-radius: 16px;
+}
+
+.v2-dawn__venue-photo figcaption {
+    margin-top: 6px;
+    color: var(--v2-ink-glass);
+    font-size: 0.75rem;
+}
+
+.v2-dawn__venue-photo a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+@media (max-width: 620px) {
+    .v2-dawn__venue {
+        grid-template-columns: 1fr;
+    }
+}

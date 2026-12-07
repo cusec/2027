@@ -89,10 +89,7 @@ export default function V2Dawn() {
 						className="v2-dawn__photo-2"
 					/>
 
-					{/* Every line here restates something the site already states
-					    elsewhere (hero pill, FAQ) - nothing about the venue, meals or
-					    transit, which are still unconfirmed. */}
-					<article className="v2-card v2-glass v2-dawn__know">
+						<article className="v2-card v2-glass v2-dawn__know">
 						<p className="v2-card__eyebrow">{t("know-eyebrow")}</p>
 						<ul className="v2-dawn__know-list">
 							{knowPoints.map((n) => (
@@ -103,6 +100,28 @@ export default function V2Dawn() {
 						</ul>
 					</article>
 				</div>
+				<article className="v2-card v2-glass v2-dawn__venue" id="venue" aria-labelledby="venue-title">
+					<div className="v2-dawn__venue-copy">
+						<p className="v2-card__eyebrow">{t("venue-eyebrow")}</p>
+						<h2 className="v2-card__title" id="venue-title">Centre Mont-Royal</h2>
+						<address className="v2-card__body">
+							{t("venue-street")}<br />
+							Montréal, QC H3A 3R8
+						</address>
+						<a
+							className="v2-btn v2-btn--primary"
+							href="https://www.google.com/maps/dir/?api=1&destination=Centre+Mont-Royal%2C+2200+Rue+Mansfield%2C+Montr%C3%A9al"
+						>
+							{t("venue-directions")}
+						</a>
+					</div>
+					<figure className="v2-dawn__venue-photo">
+						<img src="/assets/v2/photos/centre-mont-royal.webp" alt={t("venue-photo-alt")} width={1080} height={1260} loading="lazy" decoding="async" />
+						<figcaption>
+							<a href="https://commons.wikimedia.org/wiki/File:Centre_Mont-Royal.jpg">{t("venue-photo-credit")}</a>
+						</figcaption>
+					</figure>
+				</article>
 			</div>
 		</section>
 	);
