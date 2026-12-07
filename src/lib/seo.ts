@@ -11,6 +11,7 @@ export const PUBLIC_PATHS = [
 	"/",
 	"/speakers",
 	"/sponsors",
+	"/schedule",
 	"/tickets",
 	"/code-of-conduct",
 	"/privacy-policy",

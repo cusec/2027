@@ -11,11 +11,8 @@ type FooterLink = { key: string; route?: string };
 const SITE_LINKS: FooterLink[] = [
 	// { key: "about" }, - restore once there is an About page to link to.
 	{ key: "speakers", route: "/speakers" },
-	// Hidden for the first v2 release: landing, speakers, sponsors and
-	// policy & terms only. `#schedule` has no section yet and `#team` only
-	// lands on this footer. Restore both once those sections ship.
-	// { key: "schedule" },
 	{ key: "sponsors", route: "/sponsors" },
+	{ key: "schedule", route: "/schedule" },
 	// { key: "team" },
 	...(process.env.SCAVENGER_HUNT_ENABLED === "true"
 		? [{ key: "hunt", route: "/scavenger" }]

@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose";
+import { SCHEDULE_COLOURS, SCHEDULE_TRACKS } from "./schedule";
 
 // One acquisition touch: where a visitor came from before they signed up.
 // Only whitelisted, clamped fields (see src/lib/attribution.ts) ever reach
@@ -278,10 +279,10 @@ const ScheduleItemSchema = new Schema({
   location: { type: String },
   description: { type: String },
   detailedDescription: { type: String },
-  track: { type: String, enum: ["A", "B", "C", "AB", "BC"], required: true },
+  track: { type: String, enum: [...SCHEDULE_TRACKS], required: true },
   color: {
     type: String,
-    enum: ["primary", "secondary", "accent", "sunset", "sea", "white"],
+    enum: [...SCHEDULE_COLOURS],
     default: "primary",
   },
 });

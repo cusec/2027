@@ -20,8 +20,7 @@ const NAME: Record<string, string> = {
 };
 
 /**
- * Locale is resolved from the Accept-Language header / cookie (localePrefix is
- * 'never'), so this control is the only way for a visitor to switch language.
+ * Use the locale router so the first-party cookie and localized path stay in sync.
  *
  * This is a hand-rolled listbox rather than a <select>. It used to be a native
  * select stretched invisibly over the pill, but a select's popup is drawn by
@@ -45,7 +44,7 @@ export default function V2LocaleSwitcher({ label }: { label: string }) {
 	const select = (value: string) => {
 		setOpen(false);
 		triggerRef.current?.focus();
-		if (value !== locale) router.replace(pathname, { locale: value });
+		if (value !== locale) router.replace(pathname + window.location.search, { locale: value });
 	};
 
 	const openWith = (index: number) => {

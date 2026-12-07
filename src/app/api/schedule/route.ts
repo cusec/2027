@@ -4,11 +4,31 @@ import { Day } from "@/lib/models";
 import isAdmin from "@/lib/isAdmin";
 import { logAdminAction } from "@/lib/adminAuditLogger";
 import { auth0 } from "@/lib/auth0";
+import type { ScheduleItem } from "@/lib/interface";
+import { SCHEDULE_COLOURS, SCHEDULE_TRACKS, scheduleInterval, scheduleTracksOverlap } from "@/lib/schedule";
 
-// Helper function to parse time string to minutes
-function parseTime(timeStr: string): number {
-  const [hours, minutes] = timeStr.split(":").map(Number);
-  return hours * 60 + minutes;
+function validateEvent(event: ScheduleItem) {
+  if (!event.startTime || !event.endTime || !event.title || !event.track) {
+    return "Event must have startTime, endTime, title, and track";
+  }
+  if (!SCHEDULE_TRACKS.includes(event.track)) {
+    return "Track must be " + SCHEDULE_TRACKS.join(", ");
+  }
+  if (event.color && !SCHEDULE_COLOURS.includes(event.color)) {
+    return "Color must be " + SCHEDULE_COLOURS.join(", ");
+  }
+  if (!scheduleInterval(event.startTime, event.endTime)) {
+    return "Event must have a valid start and end time";
+  }
+}
+
+type TimedEvent = Pick<ScheduleItem, "startTime" | "endTime" | "track">;
+
+function eventsOverlap(first: TimedEvent, second: TimedEvent) {
+  const a = scheduleInterval(first.startTime, first.endTime);
+  const b = scheduleInterval(second.startTime, second.endTime);
+  return Boolean(a && b && a.start < b.end && b.start < a.end &&
+    scheduleTracksOverlap(first.track, second.track));
 }
 
 export async function GET() {
@@ -44,34 +64,8 @@ export async function POST(request: Request) {
       );
     }
 
-    // Validate event fields
-    if (!event.startTime || !event.endTime || !event.title || !event.track) {
-      return NextResponse.json(
-        { error: "Event must have startTime, endTime, title, and track" },
-        { status: 400 }
-      );
-    }
-
-    // Validate track value
-    if (!["A", "B", "C", "AB", "BC"].includes(event.track)) {
-      return NextResponse.json(
-        { error: "Track must be A, B, C, AB or BC" },
-        { status: 400 }
-      );
-    }
-
-    // Validate color value if provided
-    if (
-      event.color &&
-      !["primary", "secondary", "accent", "sunset", "sea", "white"].includes(
-        event.color
-      )
-    ) {
-      return NextResponse.json(
-        { error: "Color must be primary, secondary, accent, sunset, or sea" },
-        { status: 400 }
-      );
-    }
+    const error = validateEvent(event);
+    if (error) return NextResponse.json({ error }, { status: 400 });
 
     // Find the day and add the event
     const day = await Day.findById(dayId);
@@ -79,28 +73,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Day not found" }, { status: 404 });
     }
 
-    // Check for overlap in the same track
-    const hasOverlap = day.schedule.some(
-      (existingEvent: {
-        track: string;
-        startTime: string;
-        endTime: string;
-      }) => {
-        if (existingEvent.track !== event.track) return false;
-
-        const existingStart = parseTime(existingEvent.startTime);
-        const existingEnd = parseTime(existingEvent.endTime);
-        const newStart = parseTime(event.startTime);
-        const newEnd = parseTime(event.endTime);
-
-        return existingStart < newEnd && newStart < existingEnd;
-      }
-    );
+    const hasOverlap = day.schedule.some((existing: TimedEvent) => eventsOverlap(existing, event));
 
     if (hasOverlap) {
       return NextResponse.json(
         {
-          error: `Track ${event.track} already has an event during this time slot. Please choose a different track or time.`,
+          error: `A track covered by ${event.track} already has an event during this time slot.`,
         },
         { status: 409 }
       );
@@ -166,37 +144,8 @@ export async function PUT(request: Request) {
       );
     }
 
-    // Validate event fields
-    if (!event.startTime || !event.endTime || !event.title || !event.track) {
-      return NextResponse.json(
-        { error: "Event must have startTime, endTime, title, and track" },
-        { status: 400 }
-      );
-    }
-
-    // Validate track value
-    if (!["A", "B", "C", "AB", "BC"].includes(event.track)) {
-      return NextResponse.json(
-        { error: "Track must be A, B, C, AB, or BC" },
-        { status: 400 }
-      );
-    }
-
-    // Validate color value if provided
-    if (
-      event.color &&
-      !["primary", "secondary", "accent", "sunset", "sea", "white"].includes(
-        event.color
-      )
-    ) {
-      return NextResponse.json(
-        {
-          error:
-            "Color must be primary, secondary, accent, sunset, sea, or white",
-        },
-        { status: 400 }
-      );
-    }
+    const error = validateEvent(event);
+    if (error) return NextResponse.json({ error }, { status: 400 });
 
     // Find the day
     const day = await Day.findById(dayId);
@@ -212,32 +161,14 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }
 
-    // Check for overlap in the same track (excluding the event being updated)
-    const hasOverlap = day.schedule.some(
-      (
-        existingEvent: {
-          track: string;
-          startTime: string;
-          endTime: string;
-        },
-        index: number
-      ) => {
-        if (index === eventIndex) return false; // Skip the event being updated
-        if (existingEvent.track !== event.track) return false;
-
-        const existingStart = parseTime(existingEvent.startTime);
-        const existingEnd = parseTime(existingEvent.endTime);
-        const newStart = parseTime(event.startTime);
-        const newEnd = parseTime(event.endTime);
-
-        return existingStart < newEnd && newStart < existingEnd;
-      }
+    const hasOverlap = day.schedule.some((existing: TimedEvent, index: number) =>
+      index !== eventIndex && eventsOverlap(existing, event)
     );
 
     if (hasOverlap) {
       return NextResponse.json(
         {
-          error: `Track ${event.track} already has an event during this time slot. Please choose a different track or time.`,
+          error: `A track covered by ${event.track} already has an event during this time slot.`,
         },
         { status: 409 }
       );

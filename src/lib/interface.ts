@@ -1,3 +1,5 @@
+import type { ScheduleColour, ScheduleTrack } from "./schedule";
+
 export interface Position {
   x: string | number; // vh/vw format like "10vw" or "20vh"
   y: string | number; // vh/vw format like "15vh" or "25vw"
@@ -212,8 +214,8 @@ export interface ScheduleItem {
   description?: string;
   detailedDescription?: string;
   location?: string;
-  track: "A" | "B" | "C" | "AB" | "BC";
-  color?: "primary" | "secondary" | "accent" | "sunset" | "sea" | "white";
+  track: ScheduleTrack;
+  color?: ScheduleColour;
 }
 
 export type Sponsor = {

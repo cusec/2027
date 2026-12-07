@@ -10,6 +10,7 @@ const LINKS = [
 	// { key: "about", href: "/#about" },
 	{ key: "speakers", href: "/speakers" },
 	{ key: "sponsors", href: "/sponsors" },
+	{ key: "schedule", href: "/schedule" },
 	// { key: "conference", href: "/#conference" },
 	// { key: "hunt", href: "/scavenger" },
 	// Hidden for the first v2 release: landing, speakers, sponsors and
@@ -86,7 +87,7 @@ export default function V2Nav() {
 					})}
 
 					{/* Pure decoration, not a link - a peek of Cubear tucked beside the
-					    last nav item (Sponsors, today). Same Shock render the mascot
+					    last nav item. Same Shock render the mascot
 					    popup uses, just tiny and idly bobbing in place. */}
 					<img
 						className="v2-nav__mascot"

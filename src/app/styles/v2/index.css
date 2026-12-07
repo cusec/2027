@@ -20,6 +20,7 @@
 
 /* /speakers */
 @import "./speakers.css";
+@import "./schedule.css";
 
 @import "./aero.css";
 @import "./submissions.css";
