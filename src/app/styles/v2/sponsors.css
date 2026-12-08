@@ -234,7 +234,8 @@
     cursor: var(--cursor-hand);
 }
 
-.v2-spon-directory__logo:has(img[src$="/schwarzman-scholars.svg"]) {
+.v2-spon-directory__logo:has(img[src$="/schwarzman-scholars.svg"]),
+.v2-spon-directory__logo:has(img[src$="/rbc-logo-shield.svg"]) {
     padding: 6px 8px;
 }
 

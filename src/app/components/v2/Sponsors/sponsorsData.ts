@@ -26,9 +26,9 @@ export const SPONSOR_GROUPS = [
 		sponsors: [
 			{
 				name: "RBC",
-				logo: "silver/TechRBC-logo_colour-scaled.png",
-				width: 2560,
-				height: 595,
+				logo: "silver/rbc-logo-shield.svg",
+				width: 35,
+				height: 45,
 				website: "https://www.rbc.com/our-impact/technology/",
 			},
 			{
