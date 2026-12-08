@@ -1,9 +1,11 @@
 import type { MetadataRoute } from "next";
 import { routing } from "@/i18n/routing";
+import { isPublicScheduleEnabled } from "@/lib/scheduleVisibility";
 import { absoluteUrl, alternatesFor, isTranslated, PUBLIC_PATHS } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
 	return PUBLIC_PATHS.flatMap((path) => {
+		if (path === "/schedule" && !isPublicScheduleEnabled()) return [];
 		const locales = isTranslated(path)
 			? routing.locales
 			: [routing.defaultLocale];

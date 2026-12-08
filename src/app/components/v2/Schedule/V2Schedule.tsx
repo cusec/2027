@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import type { Day, ScheduleItem } from "@/lib/interface";
+import type { ScheduleItem } from "@/lib/interface";
 import {
   CONFERENCE_DAYS,
   scheduleInterval,
@@ -85,10 +85,9 @@ function ScheduleEvent({ event, track, time, gridStart, columnPosition, vip, sha
   );
 }
 
-export default async function V2Schedule({ locale, requestedDay, days }: {
+export default async function V2Schedule({ locale, requestedDay }: {
   locale: string;
   requestedDay?: string;
-  days: Pick<Day, "timestamp" | "schedule">[];
 }) {
   const t = await getTranslations({ locale, namespace: "V2.schedule" });
   const time = new Intl.DateTimeFormat(locale, {
@@ -109,13 +108,10 @@ export default async function V2Schedule({ locale, requestedDay, days }: {
 
   const schedule = CONFERENCE_DAYS.map(day => {
     const date = new Date(day.date + "T12:00:00Z");
-    const stored = normalizeSchedule(days.filter(record => record.timestamp === day.timestamp)
-      .flatMap(record => record.schedule));
     const program = getProgramDay(day.slug, (key, values) => t(`program.${key}`, values));
-    const events = stored.length ? stored : normalizeSchedule(program.events);
-    const tracks = stored.length ? (["A", "B", "C"] as const).map(trackName) : program.tracks;
+    const events = normalizeSchedule(program.events);
     const hours = events.length ? [events[0].start, Math.max(...events.map(event => event.end))] as const : undefined;
-    return { ...day, date, weekday: weekday.format(date), events, hours, tracks, foyerLayout: !stored.length };
+    return { ...day, date, weekday: weekday.format(date), events, hours, tracks: program.tracks };
   });
 
   const selected = schedule.find(day => day.slug === requestedDay) ?? schedule[0];
@@ -128,8 +124,7 @@ export default async function V2Schedule({ locale, requestedDay, days }: {
   const vipEvents = selected.events.filter(event => event.vip);
   const calendar = scheduleCalendarLink(dateKey, selected.events);
   const vipCalendar = scheduleCalendarLink(dateKey, vipEvents);
-  // Where existing records overlap, or the time slot cannot fit a card, the
-  // chronological list keeps all sessions readable on every screen.
+  // Use the chronological list if a time slot or overlap cannot fit in the timeline.
   const timeline = daytime.every((event, index) => event.end - event.start >= 20 &&
     !daytime.slice(0, index).some(other =>
       other.end > event.start && scheduleTracksOverlap(other.track, event.track) &&
@@ -228,7 +223,6 @@ export default async function V2Schedule({ locale, requestedDay, days }: {
           {daytime.length > 0 && (
             <div
               className={`v2-schedule__agenda${timeline ? " v2-schedule__agenda--timeline" : ""}`}
-              data-foyer-layout={selected.foyerLayout || undefined}
               data-two-tracks={selected.tracks.length === 2 || undefined}
             >
               <div className="v2-schedule__track-headings" aria-hidden="true">

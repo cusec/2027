@@ -728,6 +728,8 @@
             "a1": "<p>CUSEC 2027 se déroule du 7 au 9 janvier 2027 au <venue>Centre Mont-Royal</venue>, au 2200, rue Mansfield, à Montréal.</p>",
             "q2": "Où puis-je trouver l’horaire, les conférenciers et les commanditaires ?",
             "a2": "<p>Consultez <schedule>l’horaire de la conférence</schedule>, découvrez <speakers>les conférenciers et conférencières</speakers> et retrouvez <sponsors>nos commanditaires</sponsors>.</p>",
+            "q2-lineup": "Où puis-je trouver les conférenciers et les commanditaires?",
+            "a2-lineup": "<p>Découvrez <speakers>les conférenciers et conférencières</speakers> et retrouvez <sponsors>nos commanditaires</sponsors>.</p>",
             "q3": "Comment obtenir un billet ?",
             "a3": "<p>La billetterie grand public est maintenant ouverte. <tickets>Achetez votre billet</tickets>.</p><p>Si vous participez avec une délégation, renseignez-vous auprès de votre chef de délégation sur le processus d’achat de votre école.</p>",
             "q4": "Dois-je organiser mon propre hébergement ?",

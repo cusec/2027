@@ -423,7 +423,7 @@
 }
 
 @media (min-width: 1050px) {
-  .v2-schedule__agenda[data-foyer-layout] {
+  .v2-schedule__agenda {
     --schedule-tracks: minmax(0, 1fr) minmax(0, 2.7fr) minmax(0, 1fr);
     --schedule-minute-height: clamp(2.65px, 4.9px - 0.14vw, 3.35px);
   }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { alternatesFor, SITE_URL } from "@/lib/seo";
+import { isPublicScheduleEnabled } from "@/lib/scheduleVisibility";
 import V2Nav from "@/app/components/v2/Nav/V2Nav";
 import V2Scene from "@/app/components/v2/Scene/V2Scene";
 import V2Scrollbar from "@/app/components/v2/Scrollbar/V2Scrollbar";
@@ -79,7 +80,7 @@ export default function HomePage() {
 				<V2Hunt />
 				<V2Passes />
 				{/* <V2Sponsors /> */}
-				<V2Faq />
+				<V2Faq scheduleEnabled={isPublicScheduleEnabled()} />
 				<V2Closing />
 			</V2Scene>
 			<V2Footer />

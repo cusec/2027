@@ -12,7 +12,7 @@ const PADS = [1, 2, 3, 4, 5] as const;
 const DISABLED_PADS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 const DISABLED_TICKETS_URL = "https://www.tickettailor.com/events/cusec";
 */
-export default function V2Faq() {
+export default function V2Faq({ scheduleEnabled }: { scheduleEnabled: boolean }) {
 	const t = useTranslations("V2.faq");
 	// exactly one pad open at a time; clicking the open one closes it
 	const [openPad, setOpenPad] = useState<number | null>(1);
@@ -51,6 +51,7 @@ export default function V2Faq() {
 				<div className="v2-faq__pond">
 					{PADS.map((n) => {
 						const isOpen = openPad === n;
+						const showLineupOnly = n === 2 && !scheduleEnabled;
 						return (
 							<div
 								key={n}
@@ -69,14 +70,14 @@ export default function V2Faq() {
 										setOpenPad(isOpen ? null : n);
 									}}
 								>
-									{t(`q${n}`)}
+									{t(showLineupOnly ? "q2-lineup" : `q${n}`)}
 									<span className="v2-pad__toggle" aria-hidden="true" />
 								</button>
 
 								{/* 0fr -> 1fr on the wrapper reveals the answer without
 								    reflowing its text - see sponsors-faq.css */}
 								<div className="v2-pad__a" id={`v2-faq-a-${n}`} role="region">
-									<div className="v2-pad__body">{t.rich(`a${n}`, tags)}</div>
+									<div className="v2-pad__body">{t.rich(showLineupOnly ? "a2-lineup" : `a${n}`, tags)}</div>
 								</div>
 							</div>
 						);

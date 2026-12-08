@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isPublicScheduleEnabled } from "@/lib/scheduleVisibility";
 import connectMongoDB from "@/lib/mongodb";
 import { Day } from "@/lib/models";
 import isAdmin from "@/lib/isAdmin";
@@ -32,6 +33,9 @@ function eventsOverlap(first: TimedEvent, second: TimedEvent) {
 }
 
 export async function GET() {
+  if (!isPublicScheduleEnabled() && !(await isAdmin())) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   await connectMongoDB();
   const days = await Day.find({});
   return NextResponse.json(days);

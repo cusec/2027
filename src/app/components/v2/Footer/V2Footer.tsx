@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { isPublicScheduleEnabled } from "@/lib/scheduleVisibility";
 import { analyticsAttributes } from "@/lib/analytics/events";
 
 /**
@@ -12,7 +13,7 @@ const SITE_LINKS: FooterLink[] = [
 	// { key: "about" }, - restore once there is an About page to link to.
 	{ key: "speakers", route: "/speakers" },
 	{ key: "sponsors", route: "/sponsors" },
-	{ key: "schedule", route: "/schedule" },
+	...(isPublicScheduleEnabled() ? [{ key: "schedule", route: "/schedule" }] : []),
 	// { key: "team" },
 	...(process.env.SCAVENGER_HUNT_ENABLED === "true"
 		? [{ key: "hunt", route: "/scavenger" }]
