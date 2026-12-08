@@ -235,8 +235,17 @@
 }
 
 .v2-spon-directory__logo:has(img[src$="/schwarzman-scholars.svg"]),
-.v2-spon-directory__logo:has(img[src$="/rbc-logo-shield.svg"]) {
+.v2-spon-directory__logo:has(img[src$="/RBC-logo.jpg"]) {
     padding: 6px 8px;
+}
+
+.v2-spon-directory__logo:has(img[src$="/RBC-logo.jpg"]) {
+    overflow: hidden;
+}
+
+/* Trim the supplied JPEG’s white margins in the tile while keeping its ®. */
+.v2-spon-directory__logo img[src$="/RBC-logo.jpg"] {
+    scale: 1.65;
 }
 
 .v2-spon-directory__logo:hover {
