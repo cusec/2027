@@ -506,10 +506,7 @@
                 "community": "Activités communautaires",
                 "breaks": "Pauses"
             },
-            "vipOnly": "Activités VIP seulement",
-            "vipCalendar": "Ajouter les activités VIP au calendrier",
-            "vipCalendarFor": "Ajouter les activités VIP du {day} au calendrier",
-            "noVipEvents": "Aucune activité VIP n’est prévue ce jour-là.",
+            "vipSpotlight": "Surbrillance VIP",
             "vip": "VIP",
             "program": {
                 "room": {

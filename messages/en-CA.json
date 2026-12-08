@@ -506,10 +506,7 @@
                 "community": "Community",
                 "breaks": "Breaks"
             },
-            "vipOnly": "VIP events only",
-            "vipCalendar": "Add VIP events to calendar",
-            "vipCalendarFor": "Add {day} VIP events to calendar",
-            "noVipEvents": "No VIP events scheduled for this day.",
+            "vipSpotlight": "Highlight VIP",
             "vip": "VIP",
             "program": {
                 "room": {

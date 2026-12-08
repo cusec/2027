@@ -2,7 +2,9 @@ import type { ScheduleItem } from "@/lib/interface";
 import type { ScheduleColour } from "@/lib/schedule";
 
 export type ProgramSection = "timeline" | "closingBreak" | "evening";
-export type ProgramEvent = ScheduleItem & { section?: ProgramSection; foyerArea?: string; vip?: boolean; overlay?: boolean; featured?: boolean };
+export type ProgramEvent = ScheduleItem & { section?: ProgramSection; foyerArea?: string; vip?: boolean; careerFair?: boolean; overlay?: boolean; featured?: boolean };
+
+const CAREER_FAIRS = new Set(["career1", "career2", "career3", "rbcCareer", "generalCareer"]);
 
 const PLACEMENT = {
   hall: { section: "timeline", track: "A", room: "hall" },
@@ -111,6 +113,7 @@ export function getProgramDay(day: keyof typeof PROGRAM, t: (key: string, values
       overlay: "overlay" in placement ? placement.overlay : undefined,
       location: foyerArea ? foyerLocation(foyerArea) : "room" in placement ? t("room." + placement.room) : undefined,
       vip,
+      careerFair: CAREER_FAIRS.has(key),
       featured: key === "hackathon" || undefined,
     };
   });

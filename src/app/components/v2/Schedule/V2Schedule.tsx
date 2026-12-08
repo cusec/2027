@@ -12,6 +12,7 @@ import { overlapColumns } from "./overlapColumns";
 import { scheduleCalendarLink } from "./scheduleCalendar";
 import { getProgramDay, type ProgramEvent, type ProgramSection } from "./scheduleProgram";
 import V2ScheduleNow from "./V2ScheduleNow";
+import V2ScheduleVipToggle from "./V2ScheduleVipToggle";
 
 const CATEGORY = {
   primary: "keynotes",
@@ -28,6 +29,11 @@ const AFTER_HOURS = 19 * 60;
 
 function eventSection(event: { section?: ProgramSection; start: number }): ProgramSection {
   return event.section ?? (event.start < AFTER_HOURS ? "timeline" : "evening");
+}
+
+function spotlight(event: ProgramEvent) {
+  if (event.vip) return "vip";
+  if (event.careerFair) return "career";
 }
 
 function normalizeSchedule(events: ProgramEvent[]) {
@@ -64,6 +70,7 @@ function ScheduleEvent({ event, track, time, gridStart, columnPosition, vip, sha
       className="v2-schedule__event"
       data-category={CATEGORY[event.color ?? "primary"] ?? "talks"}
       data-foyer={Boolean(event.foyerArea) || undefined}
+      data-spotlight={spotlight(event)}
       data-parallel={Boolean(columnPosition) || undefined}
       data-overlay={event.overlay || undefined}
       data-shared-break={Boolean(sharedBreakLabel) || undefined}
@@ -121,9 +128,7 @@ export default async function V2Schedule({ locale, requestedDay }: {
   const start = Math.floor((daytime[0]?.start ?? 0) / 60) * 60;
   const end = Math.ceil(Math.max(start, ...daytime.map(event => event.end)) / 30) * 30;
   const dateKey = selected.date.toISOString().slice(0, 10);
-  const vipEvents = selected.events.filter(event => event.vip);
   const calendar = scheduleCalendarLink(dateKey, selected.events);
-  const vipCalendar = scheduleCalendarLink(dateKey, vipEvents);
   // Use the chronological list if a time slot or overlap cannot fit in the timeline.
   const timeline = daytime.every((event, index) => event.end - event.start >= 20 &&
     !daytime.slice(0, index).some(other =>
@@ -171,29 +176,15 @@ export default async function V2Schedule({ locale, requestedDay }: {
                 ))}
               </ul>
               <div className="v2-schedule__actions">
-                <label className="v2-schedule__vip-toggle">
-                  <input className="v2-sr v2-schedule__vip-input" type="checkbox" role="switch" />
-                  <span className="v2-schedule__vip-switch" aria-hidden="true" />
-                  <span>{t("vipOnly")}</span>
-                </label>
+                <V2ScheduleVipToggle label={t("vipSpotlight")} />
                 {calendar && (
                   <a
-                    className="v2-btn v2-schedule__calendar v2-schedule__full-calendar"
+                    className="v2-btn v2-schedule__calendar"
                     href={calendar}
                     download={`cusec-2027-${selected.slug}.ics`}
                     aria-label={t("calendarFor", { day: selected.weekday })}
                   >
                     {t("calendar")}
-                  </a>
-                )}
-                {vipCalendar && (
-                  <a
-                    className="v2-btn v2-schedule__calendar v2-schedule__vip-calendar"
-                    href={vipCalendar}
-                    download={`cusec-2027-${selected.slug}-vip.ics`}
-                    aria-label={t("vipCalendarFor", { day: selected.weekday })}
-                  >
-                    {t("vipCalendar")}
                   </a>
                 )}
               </div>
@@ -202,22 +193,6 @@ export default async function V2Schedule({ locale, requestedDay }: {
             <p className="v2-schedule__empty">
               {t("empty", { day: selected.weekday })}
             </p>
-          )}
-
-          {vipEvents.length > 0 ? (
-            <ul className="v2-schedule__events v2-schedule__vip-events">
-              {vipEvents.map((event, index) => (
-                <ScheduleEvent
-                  key={String(event._id ?? index)}
-                  event={event}
-                  time={range(event.start, event.end)}
-                  track={event.location ? undefined : trackName(event.track)}
-                  vip={t("vip")}
-                />
-              ))}
-            </ul>
-          ) : (
-            <p className="v2-schedule__no-vip">{t("noVipEvents")}</p>
           )}
 
           {daytime.length > 0 && (
@@ -279,7 +254,7 @@ export default async function V2Schedule({ locale, requestedDay }: {
             </header>
             <ul className="v2-schedule__after-events">
               {evening.map((event, index) => (
-                <li key={String(event._id ?? index)} data-featured={event.featured || undefined}>
+                <li key={String(event._id ?? index)} data-featured={event.featured || undefined} data-spotlight={spotlight(event)}>
                   <h3>{event.title}</h3>
                   <p>
                     <span>{range(event.start, event.end)}</span>
