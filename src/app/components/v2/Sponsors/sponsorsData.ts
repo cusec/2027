@@ -14,9 +14,9 @@ export const SPONSOR_GROUPS = [
 		sponsors: [
 			{
 				name: "Tangerine",
-				logo: "partner/tangerine.svg",
-				width: 801,
-				height: 165,
+				logo: "partner/Tangerine_Primary_Logo_RGB 1.svg",
+				width: 682,
+				height: 220,
 				website: "https://www.tangerine.ca/en/personal",
 			},
 		],
