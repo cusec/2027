@@ -2,6 +2,8 @@ import type { CSSProperties } from "react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { ScheduleItem } from "@/lib/interface";
+import { getPublishedSpeakers } from "@/lib/speakers";
+import { getPublicTalkTitle } from "@/lib/speakerTalk";
 import {
   CONFERENCE_DAYS,
   scheduleInterval,
@@ -96,7 +98,18 @@ export default async function V2Schedule({ locale, requestedDay }: {
   locale: string;
   requestedDay?: string;
 }) {
-  const t = await getTranslations({ locale, namespace: "V2.schedule" });
+  const [t, speakers] = await Promise.all([
+    getTranslations({ locale, namespace: "V2.schedule" }),
+    getPublishedSpeakers().catch(error => {
+      console.error("Could not load published talk titles for the schedule", error);
+      return [];
+    }),
+  ]);
+  const french = locale === "fr-CA";
+  const talkTitles = new Map(speakers.map(speaker => [speaker.name, getPublicTalkTitle(
+    french ? speaker.talkFr || speaker.talk : speaker.talk,
+    french ? speaker.roleFr || speaker.role : speaker.role,
+  )]));
   const time = new Intl.DateTimeFormat(locale, {
     timeZone: "UTC", hour: "numeric", minute: "2-digit",
   });
@@ -115,7 +128,7 @@ export default async function V2Schedule({ locale, requestedDay }: {
 
   const schedule = CONFERENCE_DAYS.map(day => {
     const date = new Date(day.date + "T12:00:00Z");
-    const program = getProgramDay(day.slug, (key, values) => t(`program.${key}`, values));
+    const program = getProgramDay(day.slug, (key, values) => t(`program.${key}`, values), talkTitles);
     const events = normalizeSchedule(program.events);
     const hours = events.length ? [events[0].start, Math.max(...events.map(event => event.end))] as const : undefined;
     return { ...day, date, weekday: weekday.format(date), events, hours, tracks: program.tracks };
