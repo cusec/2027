@@ -244,8 +244,7 @@
   box-shadow: none;
 }
 
-.v2-schedule__event h3,
-.v2-schedule__after-events h3 {
+.v2-schedule__event h3 {
   margin: 0;
   font-size: 0.97rem;
   font-weight: 800;
@@ -253,8 +252,7 @@
 }
 
 .v2-schedule__event-detail,
-.v2-schedule__event-meta,
-.v2-schedule__after-events p {
+.v2-schedule__event-meta {
   margin: 3px 0 0;
   font-size: 0.81rem;
   line-height: 1.26;
@@ -304,8 +302,9 @@
 }
 
 .v2-schedule__after {
-  margin-top: 20px;
-  padding: 20px var(--schedule-panel) 27px;
+  margin-top: clamp(24px, 3vw, 40px);
+  padding: clamp(18px, 3.2vw, 44px);
+  border: 1px solid rgb(195 233 86 / 42%);
   border-radius: 28px;
   background: #102c29;
   box-shadow: var(--v2-shadow-card);
@@ -317,36 +316,51 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 16px;
-  margin-bottom: 16px;
-  padding-bottom: 13px;
-  border-bottom: 1px solid rgb(244 255 252 / 14%);
+  gap: 8px 20px;
+  margin-bottom: clamp(16px, 2vw, 26px);
+  padding-bottom: clamp(14px, 1.8vw, 24px);
+  border-bottom: 1px solid rgb(244 255 252 / 24%);
 }
 
 .v2-schedule__after header h2 {
   margin: 0;
-  font-size: clamp(1.25rem, 2.1vw, 1.7rem);
+  color: var(--v2-lime);
+  font-size: clamp(1.85rem, 4vw, 3rem);
+  line-height: 1.1;
 }
 
 .v2-schedule__after header p {
   margin: 0;
   color: var(--v2-mint);
-  font-size: 0.85rem;
+  font-size: clamp(0.9rem, 1.4vw, 1.1rem);
   text-transform: capitalize;
 }
 
 .v2-schedule__after-events > li {
   min-width: 0;
-  padding: 13px 15px;
-  border-radius: 12px;
-  background: rgb(244 255 252 / 8%);
+  min-block-size: clamp(98px, 11vw, 152px);
+  align-content: center;
+  padding: clamp(16px, 2.5vw, 32px);
+  border-radius: 16px;
+  background: rgb(244 255 252 / 12%);
+  overflow-wrap: anywhere;
+}
+
+.v2-schedule__after-events h3 {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.1vw, 1.65rem);
+  font-weight: 800;
+  line-height: 1.18;
 }
 
 .v2-schedule__after-events p {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px 10px;
+  gap: 3px 12px;
+  margin: 8px 0 0;
   color: var(--v2-mint);
+  font-size: clamp(0.9rem, 1.35vw, 1.05rem);
+  line-height: 1.35;
 }
 
 .v2-schedule__after-events p > span {
@@ -354,14 +368,13 @@
 }
 
 .v2-schedule__after-events > [data-featured] {
-  padding: clamp(18px, 2vw, 26px);
   background: var(--v2-gold);
   color: var(--v2-ink-deep);
 }
 
 .v2-schedule__after-events > [data-featured] h3 {
   font-family: var(--v2-font-pixel);
-  font-size: clamp(1.15rem, 2.1vw, 1.65rem);
+  font-size: clamp(1.45rem, 3vw, 2.35rem);
 }
 
 .v2-schedule__after-events > [data-featured] :is(p, p > span) {
@@ -558,14 +571,12 @@
     white-space: nowrap;
   }
 
-  .v2-schedule__agenda--timeline ~ .v2-schedule__closing-breaks,
-  .v2-schedule__after-events {
+  .v2-schedule__agenda--timeline ~ .v2-schedule__closing-breaks {
     margin-inline-start: var(--schedule-rail);
   }
 
   .v2-schedule__after-events:has(> [data-featured]) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
   }
 }
 

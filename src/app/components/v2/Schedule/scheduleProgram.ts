@@ -6,6 +6,17 @@ export type ProgramEvent = ScheduleItem & { section?: ProgramSection; foyerArea?
 
 const CAREER_FAIRS = new Set(["career1", "career2", "career3", "rbcCareer", "generalCareer"]);
 
+const SPEAKER_NAMES = new Map([
+  ["ivan", "Ivan Wanis Ruiz"],
+  ["shibl", "Shibl Mourad"],
+  ["jeff", "Jeff Nguyen"],
+  ["emma", "Emma Orhun"],
+  ["japnit", "Japnit Ahuja"],
+  ["edwin", "Edwin M Sarmiento"],
+  ["adam", "Adam Farahat"],
+  ["anamika", "Anamika Ahmed"],
+]);
+
 const PLACEMENT = {
   hall: { section: "timeline", track: "A", room: "hall" },
   career: { section: "timeline", track: "B", area: "career" },
@@ -95,15 +106,21 @@ const PROGRAM = {
   ],
 } satisfies Record<string, readonly Session[]>;
 
-export function getProgramDay(day: keyof typeof PROGRAM, t: (key: string, values?: { room: string; area: string }) => string) {
+export function getProgramDay(
+  day: keyof typeof PROGRAM,
+  t: (key: string, values?: Record<string, string>) => string,
+  talkTitles: ReadonlyMap<string, string | undefined>,
+) {
   const sessions: readonly Session[] = PROGRAM[day];
   const foyer = t("room.foyer");
   const foyerLocation = (area: string) => t("foyerLocation", { room: foyer, area });
   const events: ProgramEvent[] = sessions.map(([key, startTime, endTime, color, slot, vip]) => {
     const placement = PLACEMENT[slot];
     const foyerArea = "area" in placement ? t("foyer." + placement.area) : undefined;
+    const speaker = SPEAKER_NAMES.get(key);
     return {
-      title: t("session." + key),
+      title: speaker ? t(color === "primary" ? "session.keynote" : "session.speaker", { speaker }) : t("session." + key),
+      description: speaker ? talkTitles.get(speaker) : undefined,
       startTime,
       endTime,
       color,
