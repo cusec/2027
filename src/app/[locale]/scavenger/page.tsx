@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
 import { getAttendeeSession } from "@/lib/attendeeSession";
 import { findOrCreateUser } from "@/lib/userService";
-import { reconcileTicketPurchase } from "@/lib/ticketLinking";
-import { RegisteredUser } from "@/lib/models";
+import { isTicketVerified, reconcileTicketPurchase } from "@/lib/ticketLinking";
 import Dashboard from "@/components/scavenger/Dashboard";
 import ScavengerPreview from "@/components/scavenger/ScavengerPreview";
 import type { Auth0User } from "@/lib/interface";
@@ -46,13 +45,7 @@ export default async function ScavengerPage() {
       dbUser = JSON.parse(
         JSON.stringify({ ...plainUser, points: plainUser.points || 0 })
       );
-      if (plainUser.linked_email) {
-        const registeredUser = await RegisteredUser.findOne({
-          linkedEmail: plainUser.linked_email,
-          isLinked: true,
-        }).lean();
-        emailVerified = !!registeredUser;
-      }
+      emailVerified = await isTicketVerified(plainUser.linked_email);
     }
   }
 

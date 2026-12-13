@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  extractIssuedTicketAttendees,
   extractPurchaser,
   extractPurchasedTicket,
   verifyTicketTailorWebhook,
@@ -9,6 +10,9 @@ import { reconcileVip } from "@/lib/vipService";
 import { linkTicketPurchase } from "@/lib/ticketLinking";
 import { Campaign, CampaignPurchase, User } from "@/lib/models";
 import connectMongoDB from "@/lib/mongodb";
+
+const emailRegex = (email: string) =>
+  new RegExp(`^${email.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
 
 // Seeds the RegisteredUser allowlist that /api/users/link-email checks
 // against, and auto-links the buyer's account when their purchase email
@@ -55,41 +59,59 @@ export async function POST(request: NextRequest) {
     if (envelope.payload?.status === "cancelled") await CampaignPurchase.deleteOne({ orderId: orderIdForVip });
   }
   if (envelope.payload?.status !== "completed") return NextResponse.json({ ok: true, skipped: "not-completed" });
-  const purchaser = extractPurchaser(envelope.payload ?? {});
-  if (!purchaser) {
+  const payload = envelope.payload ?? {};
+  const purchaser = extractPurchaser(payload);
+  const attendees = extractIssuedTicketAttendees(payload);
+  if (!purchaser && attendees.length === 0) {
     console.error(
-      "Ticket Tailor order.created webhook had no parseable buyer email:",
+      `Ticket Tailor ${event} webhook had no parseable buyer email:`,
       "[payload omitted]",
     );
     return NextResponse.json({ ok: true, skipped: "no-email" });
   }
 
   // Upgrade-only orders never create admission allowlist records.
-  const ticket = extractPurchasedTicket(envelope.payload ?? {});
-  if (ticket.ticketTypeId) await linkTicketPurchase(
-    purchaser.email,
-    purchaser.name,
-    extractPurchasedTicket(envelope.payload ?? {}),
-    purchaser.email,
-    "webhook",
-  );
-
-  await connectMongoDB();
-  const account = await User.findOne({ linked_email: purchaser.email }).select("email");
-  if (account?.email) await reconcileVip(account.email, typeof envelope.payload?.id === "string" ? envelope.payload.id : undefined);
-  const orderId = envelope.payload?.id;
-  if (envelope.payload?.status === "completed" && typeof orderId === "string") {
-    await connectMongoDB();
-    const buyer = await User.findOne({ email: purchaser.email })
-      .select("attribution.latestTouch.campaign")
-      .lean<{ attribution?: { latestTouch?: { campaign?: string } } }>();
-    const campaignId = buyer?.attribution?.latestTouch?.campaign;
-    if (campaignId && await Campaign.exists({ id: campaignId })) {
-      await CampaignPurchase.updateOne(
-        { orderId },
-        { $setOnInsert: { orderId, campaignId, purchasedAt: new Date() } },
-        { upsert: true },
+  const ticket = extractPurchasedTicket(payload);
+  if (ticket.ticketTypeId) {
+    if (purchaser) {
+      await linkTicketPurchase(
+        purchaser.email,
+        purchaser.name,
+        ticket,
+        purchaser.email,
+        "webhook",
       );
+    }
+    for (const attendee of attendees) {
+      if (purchaser && attendee.email === purchaser.email) continue;
+      await linkTicketPurchase(
+        attendee.email,
+        attendee.name,
+        ticket,
+        attendee.email,
+        "webhook",
+      );
+    }
+  }
+
+  if (purchaser) {
+    await connectMongoDB();
+    const rx = emailRegex(purchaser.email);
+    const account = await User.findOne({ linked_email: rx }).select("email");
+    if (account?.email) await reconcileVip(account.email, typeof envelope.payload?.id === "string" ? envelope.payload.id : undefined);
+    const orderId = envelope.payload?.id;
+    if (envelope.payload?.status === "completed" && typeof orderId === "string") {
+      const buyer = await User.findOne({ email: rx })
+        .select("attribution.latestTouch.campaign")
+        .lean<{ attribution?: { latestTouch?: { campaign?: string } } }>();
+      const campaignId = buyer?.attribution?.latestTouch?.campaign;
+      if (campaignId && await Campaign.exists({ id: campaignId })) {
+        await CampaignPurchase.updateOne(
+          { orderId },
+          { $setOnInsert: { orderId, campaignId, purchasedAt: new Date() } },
+          { upsert: true },
+        );
+      }
     }
   }
 

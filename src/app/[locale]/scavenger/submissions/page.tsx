@@ -1,5 +1,6 @@
 import { auth0 } from "@/lib/auth0";
 import { findOrCreateUser } from "@/lib/userService";
+import { reconcileTicketPurchase } from "@/lib/ticketLinking";
 import { analyticsAttributes } from "@/lib/analytics/events";
 import SubmissionsPage from "@/components/submissions/SubmissionsPage";
 import { Send } from "lucide-react";
@@ -14,14 +15,17 @@ export default async function SubmissionsRoute() {
   const isUserAdmin = user?.["cusec/roles"]?.includes("Admin") || false;
   const isUserVolunteer = user?.["cusec/roles"]?.includes("Volunteer") || false;
 
-  // Make sure the Mongo user record exists before the client starts posting
-  // submissions against it.
+  // Make sure the Mongo user record exists (and auto-link any ticket)
+  // before the client starts posting submissions against it.
   if (user?.email) {
-    await findOrCreateUser({
+    const mongoUser = await findOrCreateUser({
       email: user.email,
       name: user.name || "Delegate",
       entryPoint: "scavenger",
     });
+    if (mongoUser && !mongoUser.linked_email) {
+      await reconcileTicketPurchase(user.email, user.name || "Delegate");
+    }
   }
 
   const showPlatform =

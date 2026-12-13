@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { extractPurchasedTicket, findIssuedAdmissionByEmail } from "../ticketTailor";
+import {
+	extractIssuedTicketAttendees,
+	extractPurchasedTicket,
+	findIssuedAdmissionByEmail,
+} from "../ticketTailor";
 
 const SERIES = "es_2415502";
 
@@ -76,5 +80,37 @@ describe("findIssuedAdmissionByEmail", () => {
 	it("ignores voided tickets and other events", async () => {
 		respond([ticket("it_7", { status: "voided" }), ticket("it_8", { event_series_id: "es_1" })]);
 		expect(await findIssuedAdmissionByEmail("delegate@example.com")).toBeNull();
+	});
+
+	it("matches when multiple admissions carry unmasked matching attendee email", async () => {
+		respond([
+			ticket("it_7", { email: "Delegate@Example.com" }),
+			ticket("it_9", { email: "delegate@example.com" }),
+		]);
+		expect(await findIssuedAdmissionByEmail("delegate@example.com")).toEqual({
+			ticketTypeId: "tt_1",
+			name: "HD Delegate",
+			orderId: "or_9",
+			ticketId: "it_7",
+		});
+	});
+});
+
+describe("extractIssuedTicketAttendees", () => {
+	it("extracts distinct valid attendee emails and skips add-ons or masked rows", () => {
+		const attendees = extractIssuedTicketAttendees({
+			issued_tickets: [
+				{ status: "valid", add_on_id: null, email: "Alice@Example.com", full_name: "Alice A" },
+				{ status: "valid", add_on_id: null, email: "alice@example.com", full_name: "Alice A" },
+				{ status: "valid", add_on_id: "ao_1", email: "addon@example.com", full_name: "Addon" },
+				{ status: "voided", add_on_id: null, email: "void@example.com", full_name: "Void" },
+				{ status: "valid", add_on_id: null, email: "****", full_name: "****" },
+				{ status: "valid", add_on_id: null, email: "bob@example.com", first_name: "Bob", last_name: "B" },
+			],
+		});
+		expect(attendees).toEqual([
+			{ email: "alice@example.com", name: "Alice A" },
+			{ email: "bob@example.com", name: "Bob B" },
+		]);
 	});
 });

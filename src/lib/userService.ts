@@ -13,15 +13,20 @@ export interface UserData {
   entryPoint?: "tickets" | "scavenger" | "other";
 }
 
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const exactEmailRegex = (email: string) =>
+  new RegExp(`^${escapeRegex(email)}$`, "i");
+
 export async function findOrCreateUser(userData: UserData) {
   await connectMongoDB();
 
   try {
-    const user = await User.findOne({ email: userData.email });
+    const normalizedEmail = userData.email.trim().toLowerCase();
+    const user = await User.findOne({ email: exactEmailRegex(normalizedEmail) });
 
     if (!user) {
       const created = new User({
-        email: userData.email,
+        email: normalizedEmail,
         name: userData.name,
         points: 0,
         claimedItems: [],
@@ -66,7 +71,10 @@ export async function getUserByEmail(email: string) {
   await connectMongoDB();
 
   try {
-    const user = await User.findOne({ email }).populate("claimedItems");
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({
+      email: exactEmailRegex(normalizedEmail),
+    }).populate("claimedItems");
     return user;
   } catch (error) {
     console.error("Error in getUserByEmail:", error);

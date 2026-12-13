@@ -1,7 +1,8 @@
 import { headers } from "next/headers";
 import connectMongoDB, { DB_NAME } from "./mongodb";
 import { localTicketPreviewAllowed } from "./localTicketPreview";
-import { User, RegisteredUser, DemographicInfo } from "./models";
+import { User, DemographicInfo } from "./models";
+import { exactEmailRegex, isTicketVerified } from "./ticketLinking";
 import {
   INTEREST_SECTIONS,
   REQUIRED_SECTIONS,
@@ -38,7 +39,7 @@ export async function getWizardStatus(email: string): Promise<WizardStatus> {
     email, (await headers()).get("host"), process.env, DB_NAME,
   );
 
-  const user = await User.findOne({ email }).lean<LeanWizardUser>();
+  const user = await User.findOne({ email: exactEmailRegex(email) }).lean<LeanWizardUser>();
   if (!user) {
     return {
       profileComplete: false,
@@ -54,14 +55,7 @@ export async function getWizardStatus(email: string): Promise<WizardStatus> {
     .lean<{ sections?: SavedSections }>();
   const saved = (id: SectionId) => Boolean(profile?.sections?.[id]);
 
-  let purchaseComplete = false;
-  if (user.linked_email) {
-    const registeredUser = await RegisteredUser.findOne({
-      linkedEmail: user.linked_email,
-      isLinked: true,
-    }).lean();
-    purchaseComplete = !!registeredUser;
-  }
+  const purchaseComplete = await isTicketVerified(user.linked_email);
 
   return {
     profileComplete: REQUIRED_SECTIONS.every(saved),

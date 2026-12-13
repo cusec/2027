@@ -10,6 +10,8 @@ import { NextResponse } from "next/server";
 import { auth0 } from "@/lib/auth0";
 import { User, RegisteredUser } from "@/lib/models";
 import connectMongoDB from "@/lib/mongodb";
+import { exactEmailRegex, linkTicketPurchase } from "@/lib/ticketLinking";
+import { findTicketByEmail } from "@/lib/ticketTailor";
 
 // POST - Link email to user account (only if not already linked)
 export async function POST(request: Request) {
@@ -30,9 +32,9 @@ export async function POST(request: Request) {
     }
 
     let { linked_email, name, discord_handle } = await request.json();
-    linked_email = sanitizeInput(linked_email);
-    name = sanitizeInput(name);
-    discord_handle = sanitizeInput(discord_handle);
+    linked_email = sanitizeInput(String(linked_email ?? "")).toLowerCase();
+    name = sanitizeInput(String(name ?? ""));
+    discord_handle = sanitizeInput(String(discord_handle ?? ""));
 
     if (!linked_email) {
       return NextResponse.json(
@@ -59,8 +61,8 @@ export async function POST(request: Request) {
 
     await connectMongoDB();
 
-    // Find the user
-    const user = await User.findOne({ email: userEmail });
+    // Find the user (case-insensitive)
+    const user = await User.findOne({ email: exactEmailRegex(userEmail) });
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
@@ -78,8 +80,10 @@ export async function POST(request: Request) {
       );
     }
 
+    const linkedEmailRx = exactEmailRegex(linked_email);
+
     // Check if the linked email is already in use by another user
-    const existingUser = await User.findOne({ linked_email: linked_email });
+    const existingUser = await User.findOne({ linked_email: linkedEmailRx });
     if (existingUser) {
       return NextResponse.json(
         { error: "Email already in use" },
@@ -90,9 +94,9 @@ export async function POST(request: Request) {
     // Check if the linked email belongs to more than 1 registered user (school/personal/email)
     const registeredUsers = await RegisteredUser.find({
       $or: [
-        { linkedEmail: linked_email },
-        { studentEmail: linked_email },
-        { personalEmail: linked_email },
+        { linkedEmail: linkedEmailRx },
+        { studentEmail: linkedEmailRx },
+        { personalEmail: linkedEmailRx },
       ],
     });
     if (registeredUsers.length > 1) {
@@ -104,12 +108,49 @@ export async function POST(request: Request) {
       );
     }
     if (registeredUsers.length === 0) {
-      return NextResponse.json(
-        {
-          error: "Email not associated with any ticket",
-        },
-        { status: 409 }
+      // Fallback: check Ticket Tailor directly in case the webhook never seeded RegisteredUser
+      const ticket = await findTicketByEmail(linked_email);
+      if (!ticket) {
+        return NextResponse.json(
+          {
+            error: "Email not associated with any ticket",
+          },
+          { status: 409 }
+        );
+      }
+
+      const result = await linkTicketPurchase(
+        linked_email,
+        name || user.name || "Attendee",
+        ticket,
+        user.email,
+        "claim"
       );
+      if (!result.linked) {
+        return NextResponse.json(
+          {
+            error: "This ticket has already been used to link an account",
+          },
+          { status: 409 }
+        );
+      }
+
+      const updatedUser = await User.findById(user._id);
+      if (updatedUser) {
+        updatedUser.name = name;
+        updatedUser.discord_handle = discord_handle || null;
+        await updatedUser.save();
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: "Email linked successfully",
+        linked_email: updatedUser?.linked_email ?? linked_email,
+        registered_user_name: name,
+        name: updatedUser?.name ?? name,
+        account_email: user.email,
+        discord_handle: updatedUser?.discord_handle ?? (discord_handle || null),
+      });
     }
 
     // Ensure that this registered user has not already been linked
@@ -127,6 +168,9 @@ export async function POST(request: Request) {
     user.linked_email = linked_email;
     user.name = name;
     user.discord_handle = discord_handle || null;
+    if (user.ticketWizard) {
+      user.ticketWizard.currentStep = "completed";
+    }
     await user.save();
 
     // Mark the registered user as linked
@@ -171,7 +215,7 @@ export async function GET() {
 
     await connectMongoDB();
 
-    const user = await User.findOne({ email: userEmail });
+    const user = await User.findOne({ email: exactEmailRegex(userEmail) });
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });

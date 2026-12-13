@@ -409,6 +409,37 @@ export function extractPurchaser(payload: Record<string, unknown>): TicketPurcha
   return { email, name };
 }
 
+// Extracts distinct valid attendee emails from `payload.issued_tickets` when
+// present and unmasked, so group/multi-ticket orders carrying per-delegate
+// attendee emails also seed RegisteredUser on webhook delivery.
+export function extractIssuedTicketAttendees(
+  payload: Record<string, unknown>
+): TicketPurchaser[] {
+  const issued = (Array.isArray(payload.issued_tickets) ? payload.issued_tickets : []) as Record<
+    string,
+    unknown
+  >[];
+  const byEmail = new Map<string, string>();
+  for (const t of issued) {
+    if (t.status !== "valid" || t.add_on_id || isUpgradeTicket(t.ticket_type_id, t.description)) {
+      continue;
+    }
+    if (typeof t.email !== "string") continue;
+    const email = t.email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) continue;
+    const first = typeof t.first_name === "string" ? t.first_name : "";
+    const last = typeof t.last_name === "string" ? t.last_name : "";
+    const full =
+      typeof t.full_name === "string" && t.full_name.trim()
+        ? t.full_name.trim()
+        : [first, last].filter(Boolean).join(" ").trim();
+    if (!byEmail.has(email)) {
+      byEmail.set(email, full || email);
+    }
+  }
+  return Array.from(byEmail, ([email, name]) => ({ email, name }));
+}
+
 export interface PurchasedTicket {
   ticketTypeId: string | null;
   name: string | null;
@@ -562,7 +593,13 @@ export async function findCompletedOrderByEmail(
       `https://api.tickettailor.com/v1/orders?email=${encodeURIComponent(normalized)}&limit=50`,
       { headers: { Authorization: `Basic ${auth}` }, cache: "no-store" }
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.error(
+        `Ticket Tailor /v1/orders lookup failed (${res.status}):`,
+        await res.text().catch(() => "")
+      );
+      return null;
+    }
 
     const body = await res.json();
     const orders = (Array.isArray(body?.data) ? body.data : []) as Record<string, unknown>[];
@@ -582,7 +619,8 @@ export async function findCompletedOrderByEmail(
     });
 
     return match ? extractPurchasedTicket(match) : null;
-  } catch {
+  } catch (err) {
+    console.error("Ticket Tailor /v1/orders lookup threw:", err);
     return null;
   }
 }
@@ -595,9 +633,10 @@ export async function findCompletedOrderByEmail(
 // Two guards, both load-bearing. Like the orders endpoint, Ticket Tailor
 // silently DROPS the email filter for a malformed address and returns every
 // ticket on the event (verified: 39 rows) - so the address is validated
-// first. And since the attendee email is masked on this key and can't be
-// read back, the answer is only trusted when it is exactly one admission:
-// one ticket per person, so anything else is treated as no match.
+// first. And when attendee email is masked on a key without customer_data,
+// the answer is only trusted when it is exactly one admission; when unmasked
+// emails are returned and match the normalized address, that still proves
+// ownership even if the attendee holds more than one issued ticket.
 export async function findIssuedAdmissionByEmail(email: string): Promise<PurchasedTicket | null> {
   const apiKey = process.env.TICKET_TAILOR_API_KEY;
   const eventId = process.env.TICKET_TAILOR_EVENT_ID;
@@ -614,19 +653,36 @@ export async function findIssuedAdmissionByEmail(email: string): Promise<Purchas
       headers: { Authorization: `Basic ${auth}` },
       cache: "no-store",
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.error(
+        `Ticket Tailor /v1/issued_tickets lookup failed (${res.status}):`,
+        await res.text().catch(() => "")
+      );
+      return null;
+    }
     const body = await res.json();
     const rows = (Array.isArray(body?.data) ? body.data : []) as Record<string, unknown>[];
     const admissions = rows.map((t) => toAdmission(t, series)).filter((a) => a !== null);
-    if (admissions.length !== 1) return null;
-    const [ticket] = admissions;
+    let ticket: IssuedAdmission | undefined;
+    if (admissions.length === 1) {
+      ticket = admissions[0];
+    } else if (admissions.length > 1) {
+      const exactMatches = rows
+        .filter((t) => typeof t.email === "string" && t.email.trim().toLowerCase() === normalized)
+        .map((t) => toAdmission(t, series))
+        .filter((a): a is IssuedAdmission => a !== null);
+      if (exactMatches.length === 0) return null;
+      ticket = exactMatches[0];
+    }
+    if (!ticket) return null;
     return {
       ticketTypeId: ticket.ticketTypeId,
       name: ticket.description,
       orderId: ticket.orderId,
       ticketId: ticket.id,
     };
-  } catch {
+  } catch (err) {
+    console.error("Ticket Tailor /v1/issued_tickets lookup threw:", err);
     return null;
   }
 }

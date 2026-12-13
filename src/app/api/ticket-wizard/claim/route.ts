@@ -3,7 +3,7 @@ import { auth0 } from "@/lib/auth0";
 import connectMongoDB from "@/lib/mongodb";
 import { User } from "@/lib/models";
 import { getWizardStatus } from "@/lib/ticketWizard";
-import { linkTicketPurchase } from "@/lib/ticketLinking";
+import { exactEmailRegex, linkTicketPurchase } from "@/lib/ticketLinking";
 import { findTicketByEmail } from "@/lib/ticketTailor";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   const accountEmail = session.user.email;
   await connectMongoDB();
 
-  const user = await User.findOne({ email: accountEmail });
+  const user = await User.findOne({ email: exactEmailRegex(accountEmail) });
   if (!user) {
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
