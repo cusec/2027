@@ -5,6 +5,8 @@ import {notFound} from 'next/navigation';
 import MusicProvider from '@/app/components/v2/Music/MusicProvider';
 import V2Cubear from '@/app/components/v2/Cubear/V2Cubear';
 import V2ScrollToTop from '@/app/components/v2/Scroll/V2ScrollToTop';
+import V2Snow from '@/app/components/v2/Snow/V2Snow';
+import {isStagingSnowEnabled} from '@/lib/stagingSnow';
 import {routing} from '@/i18n/routing';
 
 type Props = {
@@ -70,6 +72,7 @@ export default async function LocaleLayout({children, params}: Props) {
           landing page and the ticket flow. */}
       <MusicProvider>{children}</MusicProvider>
       <V2Cubear />
+      {isStagingSnowEnabled() && <V2Snow />}
     </NextIntlClientProvider>
   );
 }
