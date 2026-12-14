@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import type { ScheduleItem } from "@/lib/interface";
 import { getPublishedSpeakers } from "@/lib/speakers";
 import { getPublicTalkTitle } from "@/lib/speakerTalk";
+import { getPublicScheduleEdits } from "@/lib/scheduleEdits";
 import {
   CONFERENCE_DAYS,
   scheduleInterval,
@@ -12,9 +13,12 @@ import {
 } from "@/lib/schedule";
 import { overlapColumns } from "./overlapColumns";
 import { scheduleCalendarLink } from "./scheduleCalendar";
-import { getProgramDay, type ProgramEvent, type ProgramSection } from "./scheduleProgram";
+import { applyScheduleEdit, getProgramDay, type ProgramEvent, type ProgramSection } from "./scheduleProgram";
 import V2ScheduleNow from "./V2ScheduleNow";
+import V2ScheduleTimeline, { type TimelineEvent } from "./V2ScheduleTimeline";
+import V2ScheduleVerticalTimeline from "./V2ScheduleVerticalTimeline";
 import V2ScheduleVipToggle from "./V2ScheduleVipToggle";
+import { scheduleTimelineLanes } from "./scheduleTimelineLanes";
 
 const CATEGORY = {
   primary: "keynotes",
@@ -33,12 +37,12 @@ function eventSection(event: { section?: ProgramSection; start: number }): Progr
   return event.section ?? (event.start < AFTER_HOURS ? "timeline" : "evening");
 }
 
-function spotlight(event: ProgramEvent) {
+function spotlight(event: ProgramEvent): TimelineEvent["spotlight"] {
   if (event.vip) return "vip";
   if (event.careerFair) return "career";
 }
 
-function normalizeSchedule(events: ProgramEvent[]) {
+function normalizeSchedule<T extends ProgramEvent>(events: T[]) {
   return events.flatMap(event => {
     const interval = scheduleInterval(event.startTime, event.endTime);
     if (!interval || !event.title?.trim() || !Object.hasOwn(TRACK_NUMBERS, event.track)) return [];
@@ -94,15 +98,21 @@ function ScheduleEvent({ event, track, time, gridStart, columnPosition, vip, sha
   );
 }
 
-export default async function V2Schedule({ locale, requestedDay }: {
+export default async function V2Schedule({ locale, requestedDay, mobileLayout, schedulePath = "/schedule" }: {
   locale: string;
   requestedDay?: string;
+  mobileLayout?: "horizontal" | "vertical";
+  schedulePath?: string;
 }) {
-  const [t, speakers] = await Promise.all([
+  const [t, speakers, edits] = await Promise.all([
     getTranslations({ locale, namespace: "V2.schedule" }),
     getPublishedSpeakers().catch(error => {
       console.error("Could not load published talk titles for the schedule", error);
       return [];
+    }),
+    getPublicScheduleEdits().catch((error: unknown) => {
+      console.error("Could not load public schedule edits", error);
+      return undefined;
     }),
   ]);
   const french = locale === "fr-CA";
@@ -129,7 +139,12 @@ export default async function V2Schedule({ locale, requestedDay }: {
   const schedule = CONFERENCE_DAYS.map(day => {
     const date = new Date(day.date + "T12:00:00Z");
     const program = getProgramDay(day.slug, (key, values) => t(`program.${key}`, values), talkTitles);
-    const events = normalizeSchedule(program.events);
+    // Keep the original calendar UIDs, even when admins reschedule events.
+    let calendarIndex = 0;
+    const events = normalizeSchedule(normalizeSchedule(program.events).map(event => ({
+      ...applyScheduleEdit(event, edits?.[event.programId]?.fields, locale),
+      _id: event.color === "break" ? undefined : `${day.date}-${event.start}-${event.track}-${calendarIndex++}`,
+    })));
     const hours = events.length ? [events[0].start, Math.max(...events.map(event => event.end))] as const : undefined;
     return { ...day, date, weekday: weekday.format(date), events, hours, tracks: program.tracks };
   });
@@ -150,9 +165,87 @@ export default async function V2Schedule({ locale, requestedDay }: {
       !(event.track === other.track && (event.overlay || other.overlay))
     ));
   const foyerPositions = timeline ? overlapColumns(daytime.filter(event => event.foyerArea)) : undefined;
+  const mobileLabels = {
+    swipe: t("timeline.swipe"),
+    earlier: t("timeline.earlier"),
+    later: t("timeline.later"),
+    close: t("timeline.close"),
+    now: t("now"),
+  };
+
+  function mobileTimeline(events: typeof daytime, name: string) {
+    const firstHour = Math.floor(events[0].start / 60) * 60;
+    const lastHour = Math.ceil(Math.max(...events.map(event => event.end)) / 60) * 60;
+    const hours = Array.from({ length: (lastHour - firstHour) / 60 }, (_, index) => hour.format(at(firstHour + index * 60)));
+    const hall = t("timeline.hall");
+    const foyer = t("program.room.foyer");
+    const rbc = t("timeline.rbc");
+    const offsite = t("program.room.offsite");
+    const all = t("timeline.all");
+    const roomByTrack = { A: hall, B: foyer, C: rbc, ABC: all, AB: trackName("AB"), BC: trackName("BC") };
+
+    const sessions = events.map(event => {
+      const room = event.room === "offsite" ? offsite : roomByTrack[event.track];
+      return {
+        room,
+        id: event.programId,
+        start: event.start,
+        end: event.end,
+        clock: time.format(at(event.start)),
+        time: range(event.start, event.end),
+        title: event.title,
+        description: event.description,
+        location: event.location ?? (event.track === "ABC" ? t("allAttendees") : room),
+        category: CATEGORY[event.color ?? "primary"],
+        spotlight: spotlight(event),
+        vip: event.vip && !event.title.includes(t("vip")) ? t("vip") : undefined,
+        featured: event.featured,
+      };
+    });
+
+    if (mobileLayout === "vertical") {
+      return (
+        <V2ScheduleVerticalTimeline
+          key={dateKey}
+          events={sessions}
+          start={firstHour}
+          end={lastHour}
+          hours={hours}
+          date={dateKey}
+          locale={locale}
+          labels={{ name, close: mobileLabels.close, now: mobileLabels.now }}
+        />
+      );
+    }
+
+    const rooms = [hall, foyer, rbc, offsite, all, roomByTrack.AB, roomByTrack.BC].flatMap(label => {
+      const eventsInRoom: TimelineEvent[] = sessions.filter(session => session.room === label);
+      return eventsInRoom.length ? [{ label, lanes: scheduleTimelineLanes(eventsInRoom) }] : [];
+    });
+
+    return (
+      <V2ScheduleTimeline
+        key={dateKey}
+        start={firstHour}
+        end={lastHour}
+        rooms={rooms}
+        hours={hours}
+        date={dateKey}
+        locale={locale}
+        labels={{ ...mobileLabels, name }}
+      />
+    );
+  }
 
   return (
     <main className="v2-section v2-schedule">
+      <noscript><style>{`
+        @media (width < 1050px) {
+          .v2-schedule :is(.v2-schedule-timeline, .v2-schedule-vertical) { display: none }
+          .v2-schedule .v2-schedule__agenda { display: block }
+          .v2-schedule .v2-schedule__after-events { display: grid }
+        }
+      `}</style></noscript>
       <header className="v2-page-hero v2-schedule__hero">
         <div className="v2-container v2-page-hero__inner">
           <h1 className="v2-page-hero__title v2-pixel">{t("title")}</h1>
@@ -166,7 +259,7 @@ export default async function V2Schedule({ locale, requestedDay }: {
             {schedule.map(day => (
               <Link
                 key={day.slug}
-                href={{ pathname: "/schedule", query: { day: day.slug } }}
+                href={{ pathname: schedulePath, query: { day: day.slug } }}
                 scroll={false}
                 aria-current={day.slug === selected.slug ? "date" : undefined}
                 className="v2-schedule__day"
@@ -225,9 +318,9 @@ export default async function V2Schedule({ locale, requestedDay }: {
                     <span>{hour.format(at(start + index * 60))}</span>
                   </li>
                 ))}
-                {daytime.map((event, index) => (
+                {daytime.map(event => (
                   <ScheduleEvent
-                    key={String(event._id ?? index)}
+                    key={event.programId}
                     event={event}
                     time={range(event.start, event.end)}
                     track={event.location ? undefined : trackName(event.track)}
@@ -245,11 +338,12 @@ export default async function V2Schedule({ locale, requestedDay }: {
               </ul>
             </div>
           )}
+          {daytime.length > 0 && mobileTimeline(daytime, t("timeline.daytime"))}
           {closingBreaks.length > 0 && (
             <ul className="v2-schedule__events v2-schedule__closing-breaks">
-              {closingBreaks.map((event, index) => (
+              {closingBreaks.map(event => (
                 <ScheduleEvent
-                  key={String(event._id ?? index)}
+                  key={event.programId}
                   event={event}
                   time={range(event.start, event.end)}
                   sharedBreakLabel={t("allAttendees")}
@@ -260,14 +354,14 @@ export default async function V2Schedule({ locale, requestedDay }: {
         </section>
 
         {evening.length > 0 && (
-          <section className="v2-schedule__after" aria-labelledby="schedule-after-hours">
+          <section className="v2-schedule__after v2-schedule__panel v2-glass v2-glass--blue" aria-labelledby="schedule-after-hours">
             <header>
               <h2 id="schedule-after-hours" className="v2-pixel">{t("afterHours")}</h2>
               <p>{selected.weekday} · {range(evening[0].start, Math.max(...evening.map(event => event.end)))}</p>
             </header>
             <ul className="v2-schedule__after-events">
-              {evening.map((event, index) => (
-                <li key={String(event._id ?? index)} data-featured={event.featured || undefined} data-spotlight={spotlight(event)}>
+              {evening.map(event => (
+                <li key={event.programId} data-featured={event.featured || undefined} data-spotlight={spotlight(event)}>
                   <h3>{event.title}</h3>
                   <p>
                     <span>{range(event.start, event.end)}</span>
@@ -277,6 +371,7 @@ export default async function V2Schedule({ locale, requestedDay }: {
                 </li>
               ))}
             </ul>
+            {mobileTimeline(evening, t("afterHours"))}
           </section>
         )}
       </div>

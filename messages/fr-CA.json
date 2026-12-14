@@ -393,6 +393,8 @@
             "delegate-email-body": "Préparez et envoyez des courriels HTML à des groupes de délégués.",
             "speakers-title": "Conférenciers et conférences d’ouverture",
             "speakers-body": "Modifier et publier les profils et les conférences.",
+            "schedule-title": "Horaire",
+            "schedule-body": "Modifier les heures, les titres et les lieux des activités de la conférence.",
             "report-title": "Rapport des participants MTL",
             "report-body": "Pour le contrat avec les événements d’affaires de Montréal : une ligne par billet avec ville, province, pays et code postal. Aucun nom ni courriel. La feuille de travail indique les billets à qui il manque encore un compte ou un code postal.",
             "report-download": "Télécharger le rapport →",
@@ -412,6 +414,29 @@
             "download": "Télécharger le CSV →",
             "assign-title": "Attribuer des billets de groupe",
             "assign-body": "Associer chaque délégué d’une commande de groupe à son propre billet, à partir de la liste envoyée par le chef de délégation."
+        },
+        "scheduleAdmin": {
+            "back": "← Tableau de bord",
+            "title": "Modifier l’horaire",
+            "intro": "Modifiez les activités par jour. Les changements enregistrés apparaissent dans l’horaire public et dans les nouveaux téléchargements du calendrier.",
+            "signIn": "Se connecter",
+            "days": "Jours de la conférence",
+            "view": "Voir l’horaire public",
+            "instructions": "Ouvrez une activité pour la modifier. Utilisez l’heure de Montréal au format 24 heures. Un champ vide reprend la valeur d’origine. Modifiez les titres des présentations dans la section Conférenciers et conférences d’ouverture.",
+            "startTime": "Heure de début",
+            "endTime": "Heure de fin",
+            "titleEn": "Titre de l’activité (anglais)",
+            "titleFr": "Titre de l’activité (français)",
+            "locationEn": "Lieu (anglais)",
+            "locationFr": "Lieu (français)",
+            "save": "Enregistrer",
+            "saving": "Enregistrement…",
+            "saved": "Horaire mis à jour.",
+            "invalid": "Vérifiez les champs et saisissez des heures de début et de fin différentes au format HH:MM.",
+            "forbidden": "Un compte administrateur est requis pour enregistrer les changements.",
+            "conflict": "Cette activité a été modifiée entre-temps. Rechargez la page avant d’enregistrer à nouveau.",
+            "error": "Impossible d’enregistrer l’activité. Réessayez.",
+            "loadError": "Impossible de charger l’éditeur. Rechargez la page pour réessayer."
         },
         "campaigns": {
             "back": "← Tableau de bord",
@@ -508,7 +533,18 @@
             },
             "vipSpotlight": "Surbrillance VIP",
             "vip": "VIP",
+            "timeline": {
+                "daytime": "Horaire de la journée",
+                "hall": "Salle Tangerine",
+                "rbc": "Salle bleue RBC",
+                "all": "Tout le monde",
+                "swipe": "Balayez pour voir la suite. Touchez une activité pour les détails.",
+                "earlier": "Heures précédentes",
+                "later": "Heures suivantes",
+                "close": "Fermer"
+            },
             "program": {
+                "talkTitle": "Titre de la présentation : {title}",
                 "room": {
                     "hall": "Salle Tangerine (Cartier I et II)",
                     "rbc": "Salle bleue RBC",
