@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { firstSnowLanding, settleSnow, snowDepth, type SnowLedge } from "./snowPhysics";
 
+const FLAKE_SCALE = 1.5;
 const SURFACES = ".v2 .v2-glass, .v2 .v2-pass, .v2 .v2-cam, .v2 .v2-schedule__event, .v2 .v2-schedule-timeline__event, .v2 .v2-schedule__after-events > li";
 
 type Ledge = SnowLedge & { visible: boolean; filled: boolean };
@@ -60,7 +61,7 @@ export default function V2Snow() {
       return {
         x: Math.random() * width,
         y: initial ? Math.random() * height : -3 - Math.random() * 50,
-        radius: 0.8 + Math.random() * 1.6,
+        radius: (0.8 + Math.random() * 1.6) * FLAKE_SCALE,
         opacity: 0.46 + Math.random() * 0.47,
         drift: -6 + Math.random() * 16,
         speed: 53 + Math.random() * 40,
@@ -133,7 +134,8 @@ export default function V2Snow() {
 
       const ledge = firstSnowLanding(ledges, snow.x, previousY + snow.radius, snow.y + snow.radius);
       if (!ledge) return snow;
-      const direction = settleSnow(ledge, snow.x, snow.radius * 1.24);
+      // The larger outline still adds the same amount to the pile.
+      const direction = settleSnow(ledge, snow.x, snow.radius * 1.24 / FLAKE_SCALE);
       if (!direction) {
         ledge.filled = true;
         return flake(false);
