@@ -25,5 +25,5 @@ export default async function SchedulePage({ params, searchParams }: Props) {
   if (!isPublicScheduleEnabled()) notFound();
   const [{ locale }, query] = await Promise.all([params, searchParams]);
 
-  return <V2SchedulePage locale={locale} day={query.day} />;
+  return <V2SchedulePage locale={locale} day={query.day} mobileLayout="vertical" />;
 }
