@@ -44,7 +44,9 @@ export function scheduleCalendarLink(date: string, events: CalendarEvent[]) {
       "DTSTART:" + dateAt(event.start),
       "DTEND:" + dateAt(event.end),
       "SUMMARY:" + calendarText(event.title),
-      ...(event.description ? ["DESCRIPTION:" + calendarText(event.description)] : []),
+      ...(event.byline || event.description
+        ? ["DESCRIPTION:" + calendarText([event.byline, event.description].filter(Boolean).join("\n\n"))]
+        : []),
       ...(event.location ? ["LOCATION:" + calendarText(event.location)] : []),
       "END:VEVENT",
     ]),

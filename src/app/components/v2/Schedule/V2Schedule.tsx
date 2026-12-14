@@ -14,6 +14,7 @@ import {
 import { overlapColumns } from "./overlapColumns";
 import { scheduleCalendarLink } from "./scheduleCalendar";
 import { applyScheduleEdit, getProgramDay, type ProgramEvent, type ProgramSection } from "./scheduleProgram";
+import V2ScheduleEventDetails from "./V2ScheduleEventDetails";
 import V2ScheduleNow from "./V2ScheduleNow";
 import V2ScheduleTimeline, { type TimelineEvent } from "./V2ScheduleTimeline";
 import V2ScheduleVerticalTimeline from "./V2ScheduleVerticalTimeline";
@@ -50,11 +51,14 @@ function normalizeSchedule<T extends ProgramEvent>(events: T[]) {
   }).sort((a, b) => a.start - b.start || TRACK_NUMBERS[a.track][0] - TRACK_NUMBERS[b.track][0]);
 }
 
-function ScheduleEvent({ event, track, time, gridStart, columnPosition, vip, sharedBreakLabel }: {
+function ScheduleEvent({ event, track, time, gridStart, columnPosition, vip, sharedBreakLabel, details, closeLabel }: {
   event: ReturnType<typeof normalizeSchedule>[number];
   track?: string;
   vip?: string;
   sharedBreakLabel?: string;
+  // A talk with a confirmed title opens these details; its abstract stays out of the card.
+  details?: TimelineEvent;
+  closeLabel?: string;
   time: string;
   gridStart?: number;
   columnPosition?: { column: number; columns: number };
@@ -81,10 +85,12 @@ function ScheduleEvent({ event, track, time, gridStart, columnPosition, vip, sha
       data-overlay={event.overlay || undefined}
       data-shared-break={Boolean(sharedBreakLabel) || undefined}
       data-compact={event.end - event.start < 35 || undefined}
+      data-details={details ? true : undefined}
       style={style}
     >
-      <h3>{event.title}</h3>
-      {event.description && <p className="v2-schedule__event-detail">{event.description}</p>}
+      {details && closeLabel ? <V2ScheduleEventDetails event={details} closeLabel={closeLabel} /> : <h3>{event.title}</h3>}
+      {event.byline && <p className="v2-schedule__event-byline">{event.byline}</p>}
+      {event.description && !details && <p className="v2-schedule__event-detail">{event.description}</p>}
       <p className="v2-schedule__event-meta">
         <span>{time}</span>
         {event.location && <span className="v2-schedule__event-location">{event.location}</span>}
@@ -116,10 +122,14 @@ export default async function V2Schedule({ locale, requestedDay, mobileLayout, s
     }),
   ]);
   const french = locale === "fr-CA";
-  const talkTitles = new Map(speakers.map(speaker => [speaker.name, getPublicTalkTitle(
-    french ? speaker.talkFr || speaker.talk : speaker.talk,
-    french ? speaker.roleFr || speaker.role : speaker.role,
-  )]));
+  const talks = new Map(speakers.map(speaker => {
+    const title = getPublicTalkTitle(
+      french ? speaker.talkFr || speaker.talk : speaker.talk,
+      french ? speaker.roleFr || speaker.role : speaker.role,
+    );
+    const abstract = (french ? speaker.abstractFr || speaker.abstract : speaker.abstract)?.trim();
+    return [speaker.name, { title, abstract: abstract || undefined }] as const;
+  }));
   const time = new Intl.DateTimeFormat(locale, {
     timeZone: "UTC", hour: "numeric", minute: "2-digit",
   });
@@ -138,7 +148,7 @@ export default async function V2Schedule({ locale, requestedDay, mobileLayout, s
 
   const schedule = CONFERENCE_DAYS.map(day => {
     const date = new Date(day.date + "T12:00:00Z");
-    const program = getProgramDay(day.slug, (key, values) => t(`program.${key}`, values), talkTitles);
+    const program = getProgramDay(day.slug, (key, values) => t(`program.${key}`, values), talks);
     // Keep the original calendar UIDs, even when admins reschedule events.
     let calendarIndex = 0;
     const events = normalizeSchedule(normalizeSchedule(program.events).map(event => ({
@@ -194,6 +204,7 @@ export default async function V2Schedule({ locale, requestedDay, mobileLayout, s
         clock: time.format(at(event.start)),
         time: range(event.start, event.end),
         title: event.title,
+        byline: event.byline,
         description: event.description,
         location: event.location ?? (event.track === "ABC" ? t("allAttendees") : room),
         category: CATEGORY[event.color ?? "primary"],
@@ -328,6 +339,19 @@ export default async function V2Schedule({ locale, requestedDay, mobileLayout, s
                     columnPosition={foyerPositions?.get(event)}
                     sharedBreakLabel={event.track === "ABC" && event.color === "break" ? t("allAttendees") : undefined}
                     vip={t("vip")}
+                    details={event.byline ? {
+                      id: event.programId,
+                      start: event.start,
+                      end: event.end,
+                      clock: time.format(at(event.start)),
+                      time: range(event.start, event.end),
+                      title: event.title,
+                      byline: event.byline,
+                      description: event.description,
+                      location: event.location ?? trackName(event.track),
+                      category: CATEGORY[event.color ?? "primary"],
+                    } : undefined}
+                    closeLabel={mobileLabels.close}
                   />
                 ))}
                 {timeline && (

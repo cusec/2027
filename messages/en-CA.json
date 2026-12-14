@@ -544,7 +544,7 @@
                 "close": "Close"
             },
             "program": {
-                "talkTitle": "Talk title: {title}",
+                "by": "By: {name}",
                 "room": {
                     "hall": "Tangerine Hall (Cartier I & II)",
                     "rbc": "RBC Blue Room",
@@ -553,7 +553,9 @@
                 },
                 "session": {
                     "keynote": "Keynote: {speaker}",
+                    "keynoteTalk": "Keynote: {title}",
                     "speaker": "Speaker: {speaker}",
+                    "speakerTalk": "Speaker: {title}",
                     "registration": "Registration",
                     "opening": "Opening Ceremony",
                     "tangerine": "Workshop: Tangerine",

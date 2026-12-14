@@ -74,6 +74,7 @@
 .delegate-pass__chips > * { padding: 6px 12px; border-radius: 22px; border: 1px solid #328e77; background: #59bca333; color: #135c48; font: inherit; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; }
 .pass-profile__details { display: grid; gap: 24px; min-width: 0; }
 .pass-profile__details .v2-email-preference { width: 100%; max-width: none; margin: 0; }
+.pass-profile__details .v2-email-preference .v2-btn { margin-top: 18px; }
 .profile-ticket { display: flex; min-height: 186px; color: var(--v2-white); border-radius: 26px; background: linear-gradient(125deg, #123b3d, #0b2419 65%, #193b22); overflow: hidden; }
 .profile-ticket__main { flex: 1; min-width: 0; padding: 26px 30px; }
 .profile-eyebrow { margin: 0 0 12px; font-size: 11px; letter-spacing: .2em; font-weight: 800; text-transform: uppercase; color: var(--v2-lime); }

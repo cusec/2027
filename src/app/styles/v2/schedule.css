@@ -252,6 +252,7 @@
 }
 
 .v2-schedule__event-detail,
+.v2-schedule__event-byline,
 .v2-schedule__event-meta {
   margin: 3px 0 0;
   font-size: 0.81rem;
@@ -263,6 +264,25 @@
   flex-wrap: wrap;
   gap: 0 10px;
 }
+
+.v2-schedule__event-byline { font-weight: 650; }
+
+/* The title button stretches over the whole card, so the card opens the talk. */
+.v2-schedule__event[data-details] { position: relative; cursor: var(--cursor-hand); }
+
+.v2-schedule__event-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: var(--cursor-hand);
+}
+
+.v2-schedule__event-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.v2-schedule__event-open:focus-visible { outline: none; }
+.v2-schedule__event[data-details]:has(.v2-schedule__event-open:focus-visible) { outline: 2px solid var(--v2-ink-deep); outline-offset: 2px; }
 
 .v2-schedule__event-track,
 .v2-schedule__event-vip {
@@ -460,6 +480,17 @@
   font-size: 0.88rem;
   font-weight: 850;
   line-height: 1.16;
+}
+
+.v2-schedule-vertical__byline,
+.v2-schedule-timeline__byline {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.12;
 }
 
 .v2-schedule-vertical__time,
@@ -727,6 +758,9 @@
 .v2-schedule-timeline__dialog::backdrop { background: rgb(11 26 58 / 52%); }
 .v2-schedule-timeline__dialog h2 { margin: 0 0 8px; font-size: 1.25rem; line-height: 1.2; }
 .v2-schedule-timeline__dialog p { margin: 0 0 12px; }
+.v2-schedule-timeline__dialog .v2-schedule-timeline__dialog-byline { font-weight: 800; }
+.v2-schedule-timeline__dialog .v2-schedule-timeline__dialog-description { white-space: pre-line; }
+.v2-schedule-timeline__dialog { max-height: min(85svh, 720px); overflow-y: auto; }
 .v2-schedule-timeline__dialog .v2-btn { margin-top: 4px; cursor: var(--cursor-hand); }
 
 .v2-schedule:has(.v2-schedule__vip-input:checked) :is(.v2-schedule-timeline__event, .v2-schedule-vertical__event):not([data-spotlight]) {

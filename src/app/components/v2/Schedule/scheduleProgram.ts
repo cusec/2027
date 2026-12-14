@@ -146,7 +146,7 @@ export function applyScheduleEdit(event: ScheduledSession, edit: ScheduleEditFie
 export function getProgramDay(
   day: keyof typeof PROGRAM,
   t: (key: string, values?: Record<string, string>) => string,
-  talkTitles?: ReadonlyMap<string, string | undefined>,
+  talks?: ReadonlyMap<string, { title?: string; abstract?: string } | undefined>,
 ) {
   const sessions: readonly Session[] = PROGRAM[day];
   const foyer = t("room.foyer");
@@ -155,11 +155,17 @@ export function getProgramDay(
     const placement = PLACEMENT[slot];
     const foyerArea = "area" in placement ? t("foyer." + placement.area) : undefined;
     const speaker = SPEAKER_NAMES.get(key);
-    const talkTitle = speaker ? talkTitles?.get(speaker) : undefined;
+    const talk = speaker ? talks?.get(speaker) : undefined;
+    const talkTitle = talk?.title;
+    const keynote = color === "primary";
     return {
       programId: programId(day, key, instance),
-      title: speaker ? t(color === "primary" ? "session.keynote" : "session.speaker", { speaker }) : t("session." + key),
-      description: talkTitle ? t("talkTitle", { title: talkTitle }) : undefined,
+      // A confirmed talk title leads the card and the speaker moves to a "By:" line.
+      title: !speaker ? t("session." + key)
+        : talkTitle ? t(keynote ? "session.keynoteTalk" : "session.speakerTalk", { title: talkTitle })
+        : t(keynote ? "session.keynote" : "session.speaker", { speaker }),
+      byline: speaker && talkTitle ? t("by", { name: speaker }) : undefined,
+      description: talkTitle ? talk?.abstract : undefined,
       startTime,
       endTime,
       color,

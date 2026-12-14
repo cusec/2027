@@ -12,6 +12,7 @@ export type TimelineEvent = {
   clock: string;
   time: string;
   title: string;
+  byline?: string;
   description?: string;
   location: string;
   category: string;
@@ -122,7 +123,7 @@ export default function V2ScheduleTimeline({ start, end, rooms, hours, date, loc
                           data-spotlight={event.spotlight}
                           data-featured={event.featured || undefined}
                           data-start={event.start}
-                          aria-label={`${event.title}, ${event.time}, ${event.location}${event.vip ? ", " + event.vip : ""}`}
+                          aria-label={`${event.title}${event.byline ? ", " + event.byline : ""}, ${event.time}, ${event.location}${event.vip ? ", " + event.vip : ""}`}
                           aria-haspopup="dialog"
                           onClick={() => {
                             setSelected(event);
@@ -132,6 +133,7 @@ export default function V2ScheduleTimeline({ start, end, rooms, hours, date, loc
                           <span className="v2-schedule-timeline__caption">
                             <span className="v2-schedule-timeline__clock" aria-hidden="true">{event.clock}</span>
                             <span className="v2-schedule-timeline__title">{event.title}</span>
+                            {event.byline && <span className="v2-schedule-timeline__byline">{event.byline}</span>}
                           </span>
                         </button>
                       </li>

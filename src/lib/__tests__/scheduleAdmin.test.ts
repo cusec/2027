@@ -20,7 +20,7 @@ vi.mock("@/lib/speakerTalk", () => import("../speakerTalk"));
 vi.mock("next/cache", () => ({ updateTag: mocks.tag, revalidatePath: mocks.path }));
 vi.mock("@/i18n/navigation", () => ({ Link: () => null }));
 vi.mock("@/lib/speakers", () => ({
-  getPublishedSpeakers: async () => [{ name: "Ivan Wanis Ruiz", talk: "Stop Being Boring" }],
+  getPublishedSpeakers: async () => [{ name: "Ivan Wanis Ruiz", talk: "Stop Being Boring", abstract: "Why safe talks fade." }],
 }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async ({ locale, namespace }: { locale: string; namespace: "V2.schedule" }) =>
@@ -81,17 +81,19 @@ describe("public schedule administration", () => {
     expect([id, revision]).toEqual(["thursday-ivan", 0]);
     mocks.read.mockResolvedValue({ [id]: { revision: 1, fields } });
 
-    for (const [locale, title, location, description] of [
-      ["en-CA", "Updated keynote", "Main room", "Talk title: Stop Being Boring"],
-      ["fr-CA", "Conférence mise à jour", "Salle principale", "Titre de la présentation : Stop Being Boring"],
+    for (const [locale, title, location, byline] of [
+      ["en-CA", "Updated keynote", "Main room", "By: Ivan Wanis Ruiz"],
+      ["fr-CA", "Conférence mise à jour", "Salle principale", "Par : Ivan Wanis Ruiz"],
     ]) {
+      const description = "Why safe talks fade.";
       const { html, calendar } = await publicSchedule(locale);
       expect(html).toContain(title);
       expect(html).toContain(location);
+      expect(html).toContain(byline);
       expect(html).toContain(description);
       expect(calendar).toContain("UID:2027-01-07-595-A-2@cusec.net\r\n");
       expect(calendar).toContain("DTSTART:20270107T150000Z\r\nDTEND:20270107T160500Z");
-      expect(calendar).toContain(`SUMMARY:${title}\r\nDESCRIPTION:${description}\r\nLOCATION:${location}`);
+      expect(calendar).toContain(`SUMMARY:${title}\r\nDESCRIPTION:${byline}\\n\\n${description}\r\nLOCATION:${location}`);
       expect(calendar.match(/BEGIN:VEVENT/g)).toHaveLength(original.calendar.match(/BEGIN:VEVENT/g)?.length ?? 0);
     }
   });

@@ -15,8 +15,9 @@ export default function V2ScheduleTimelineDialog({ dialog, event, onClose, close
       <h2 id={titleId}>{event?.title}</h2>
       {event && (
         <>
+          {event.byline && <p className="v2-schedule-timeline__dialog-byline">{event.byline}</p>}
           <p>{event.time} · {event.location}{event.vip ? " · " + event.vip : ""}</p>
-          {event.description && <p>{event.description}</p>}
+          {event.description && <p className="v2-schedule-timeline__dialog-description">{event.description}</p>}
         </>
       )}
       <button className="v2-btn v2-btn--primary" type="button" onClick={() => dialog.current?.close()}>{closeLabel}</button>

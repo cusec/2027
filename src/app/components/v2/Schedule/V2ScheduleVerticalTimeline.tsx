@@ -49,7 +49,7 @@ export default function V2ScheduleVerticalTimeline({ events, start, end, hours, 
                   data-spotlight={event.spotlight}
                   data-featured={event.featured || undefined}
                   data-start={event.start}
-                  aria-label={`${event.title}, ${event.time}, ${event.location}${event.vip ? ", " + event.vip : ""}`}
+                  aria-label={`${event.title}${event.byline ? ", " + event.byline : ""}, ${event.time}, ${event.location}${event.vip ? ", " + event.vip : ""}`}
                   aria-haspopup="dialog"
                   onClick={() => {
                     setSelected(event);
@@ -58,6 +58,7 @@ export default function V2ScheduleVerticalTimeline({ events, start, end, hours, 
                 >
                   <span className="v2-schedule-vertical__caption">
                     <span className="v2-schedule-vertical__title">{event.title}</span>
+                    {event.byline && <span className="v2-schedule-vertical__byline">{event.byline}</span>}
                     <span className="v2-schedule-vertical__time">{event.time}</span>
                     <span className="v2-schedule-vertical__location">{event.location}</span>
                     <span className="v2-schedule-vertical__short">{event.clock} · {event.room}</span>

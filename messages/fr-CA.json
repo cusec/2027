@@ -544,7 +544,7 @@
                 "close": "Fermer"
             },
             "program": {
-                "talkTitle": "Titre de la présentation : {title}",
+                "by": "Par : {name}",
                 "room": {
                     "hall": "Salle Tangerine (Cartier I et II)",
                     "rbc": "Salle bleue RBC",
@@ -553,7 +553,9 @@
                 },
                 "session": {
                     "keynote": "Conférence principale : {speaker}",
+                    "keynoteTalk": "Conférence principale : {title}",
                     "speaker": "Présentation : {speaker}",
+                    "speakerTalk": "Présentation : {title}",
                     "registration": "Inscription",
                     "opening": "Cérémonie d’ouverture",
                     "tangerine": "Atelier : Tangerine",

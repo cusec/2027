@@ -212,6 +212,8 @@ export interface ScheduleItem {
   endTime: string;
   title: string;
   description?: string;
+  /** "By: Name" line shown under a talk title. */
+  byline?: string;
   detailedDescription?: string;
   location?: string;
   track: ScheduleTrack;
