@@ -1,8 +1,18 @@
 import type { ScheduleItem } from "@/lib/interface";
 import type { ScheduleColour } from "@/lib/schedule";
+import type { ScheduleEditFields } from "@/lib/scheduleEditFields";
 
 export type ProgramSection = "timeline" | "closingBreak" | "evening";
-export type ProgramEvent = ScheduleItem & { section?: ProgramSection; foyerArea?: string; vip?: boolean; careerFair?: boolean; overlay?: boolean; featured?: boolean };
+export type ProgramEvent = ScheduleItem & {
+  section?: ProgramSection;
+  room?: "hall" | "rbc" | "offsite";
+  foyerArea?: string;
+  vip?: boolean;
+  careerFair?: boolean;
+  overlay?: boolean;
+  featured?: boolean;
+};
+type ScheduledSession = ProgramEvent & { programId: string };
 
 const CAREER_FAIRS = new Set(["career1", "career2", "career3", "rbcCareer", "generalCareer"]);
 
@@ -31,11 +41,11 @@ const PLACEMENT = {
   eveningHall: { section: "evening", track: "A", room: "hall" },
   eveningFoyer: { section: "evening", track: "B", area: "foyerEvents" },
   offsite: { section: "evening", track: "A", room: "offsite" },
-} satisfies Record<string, { section: ProgramSection; track: ScheduleItem["track"]; room?: string; area?: string; overlay?: true }>;
+} satisfies Record<string, { section: ProgramSection; track: ScheduleItem["track"]; room?: ProgramEvent["room"]; area?: string; overlay?: true }>;
 
 type Session = readonly [
   title: string, start: string, end: string, colour: ScheduleColour,
-  placement: keyof typeof PLACEMENT, vip?: true,
+  placement: keyof typeof PLACEMENT, vip?: true, instance?: string,
 ];
 
 // Transcribed from the three conference schedule PDFs. Use the printed time
@@ -72,15 +82,15 @@ const PROGRAM = {
     ["rbcCareer", "09:00", "10:15", "secondary", "rbc"],
     ["devsDen1", "09:00", "10:15", "accent", "foyerEvents"],
     ["prizeBooth", "09:00", "11:45", "accent", "photoBooth"],
-    ["career1", "09:25", "09:50", "secondary", "career"],
-    ["career1", "09:50", "10:15", "secondary", "career"],
+    ["career1", "09:25", "09:50", "secondary", "career", undefined, "second"],
+    ["career1", "09:50", "10:15", "secondary", "career", undefined, "third"],
     ["jeff", "10:20", "11:20", "primary", "hall"],
     ["resumeRoast", "11:25", "12:00", "white", "hall"],
     ["middayBreak", "12:00", "13:30", "break", "midday"],
     ["womenInTechMentoring", "13:30", "14:00", "white", "hall"],
     ["sponsorsMixer", "13:30", "14:00", "accent", "foyerEvents", true],
     ["headshots", "13:30", "14:00", "accent", "headshots", true],
-    ["prizeBooth", "13:30", "17:00", "accent", "photoBooth"],
+    ["prizeBooth", "13:30", "17:00", "accent", "photoBooth", undefined, "afternoon"],
     ["emma", "14:05", "14:35", "white", "hall"],
     ["ramen", "14:35", "15:00", "accent", "foyerEvents"],
     ["japnit", "15:00", "16:00", "primary", "hall"],
@@ -96,7 +106,7 @@ const PROGRAM = {
     ["generalCareer", "09:55", "10:55", "secondary", "career"],
     ["edwin", "11:00", "12:00", "primary", "hall"],
     ["middayBreak", "12:00", "13:30", "break", "midday"],
-    ["prizeBooth", "13:30", "16:30", "accent", "photoBooth"],
+    ["prizeBooth", "13:30", "16:30", "accent", "photoBooth", undefined, "afternoon"],
     ["academicPanel", "13:45", "14:15", "white", "hall"],
     ["adam", "14:25", "14:55", "white", "hall"],
     ["anamika", "15:05", "15:35", "white", "hall"],
@@ -106,26 +116,56 @@ const PROGRAM = {
   ],
 } satisfies Record<string, readonly Session[]>;
 
+// Saved admin edits use this ID. Keep the key and instance stable when rescheduling.
+function programId(day: string, key: string, instance?: string) {
+  return instance ? `${day}-${key}-${instance}` : `${day}-${key}`;
+}
+
+const PROGRAM_TIMES = new Map(
+  Object.entries(PROGRAM).flatMap(([day, sessions]: [string, readonly Session[]]) =>
+    sessions.map(([key, startTime, endTime, , , , instance]) =>
+      [programId(day, key, instance), { startTime, endTime }] as const)),
+);
+
+export function getProgramTimes(id: string) {
+  return PROGRAM_TIMES.get(id);
+}
+
+export function applyScheduleEdit(event: ScheduledSession, edit: ScheduleEditFields | undefined, locale: string) {
+  if (!edit) return event;
+  const french = locale === "fr-CA";
+  return {
+    ...event,
+    startTime: edit.startTime || event.startTime,
+    endTime: edit.endTime || event.endTime,
+    title: (french ? edit.titleFr : edit.titleEn) || event.title,
+    location: (french ? edit.locationFr : edit.locationEn) || event.location,
+  };
+}
+
 export function getProgramDay(
   day: keyof typeof PROGRAM,
   t: (key: string, values?: Record<string, string>) => string,
-  talkTitles: ReadonlyMap<string, string | undefined>,
+  talkTitles?: ReadonlyMap<string, string | undefined>,
 ) {
   const sessions: readonly Session[] = PROGRAM[day];
   const foyer = t("room.foyer");
   const foyerLocation = (area: string) => t("foyerLocation", { room: foyer, area });
-  const events: ProgramEvent[] = sessions.map(([key, startTime, endTime, color, slot, vip]) => {
+  const events: ScheduledSession[] = sessions.map(([key, startTime, endTime, color, slot, vip, instance]) => {
     const placement = PLACEMENT[slot];
     const foyerArea = "area" in placement ? t("foyer." + placement.area) : undefined;
     const speaker = SPEAKER_NAMES.get(key);
+    const talkTitle = speaker ? talkTitles?.get(speaker) : undefined;
     return {
+      programId: programId(day, key, instance),
       title: speaker ? t(color === "primary" ? "session.keynote" : "session.speaker", { speaker }) : t("session." + key),
-      description: speaker ? talkTitles.get(speaker) : undefined,
+      description: talkTitle ? t("talkTitle", { title: talkTitle }) : undefined,
       startTime,
       endTime,
       color,
       track: placement.track,
       section: placement.section,
+      room: "room" in placement ? placement.room : undefined,
       foyerArea,
       overlay: "overlay" in placement ? placement.overlay : undefined,
       location: foyerArea ? foyerLocation(foyerArea) : "room" in placement ? t("room." + placement.room) : undefined,

@@ -82,6 +82,11 @@ export default async function AdminPage({ params }: { params: Promise<{ locale: 
                       <h2>{t("speakers-title")}</h2><p>{t("speakers-body")}</p><span>{t("open")}</span>
                     </Link>
                   )}
+                  {admin && (
+                    <Link className="v2-admin__tool" href="/admin/schedule">
+                      <h2>{t("schedule-title")}</h2><p>{t("schedule-body")}</p><span>{t("open")}</span>
+                    </Link>
+                  )}
                 </div>
               </>
             )}

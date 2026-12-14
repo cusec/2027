@@ -13,13 +13,29 @@ export default function V2ScheduleVipToggle({ label }: { label: string }) {
     cancelAnimationFrame(scrollFrame.current);
     if (!currentTarget.checked) return;
 
-    const firstVipEvent = currentTarget
-      .closest(".v2-schedule")
-      ?.querySelector('[data-spotlight="vip"]');
+    const schedule = currentTarget.closest(".v2-schedule");
+    if (!schedule) return;
+    const vipEvents = [...schedule.querySelectorAll<HTMLElement>('[data-spotlight="vip"]')]
+      .filter(event => event.getClientRects().length)
+      .sort((a, b) => Number(a.dataset.start ?? 0) - Number(b.dataset.start ?? 0));
+    const firstVipEvent = vipEvents[0];
 
     if (!firstVipEvent) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timeline = firstVipEvent.closest<HTMLElement>(".v2-schedule-timeline__viewport");
+    if (timeline) {
+      const viewport = timeline.getBoundingClientRect();
+      const card = firstVipEvent.getBoundingClientRect();
+      const rail = timeline.querySelector(".v2-schedule-timeline__rail")?.getBoundingClientRect().width ?? 0;
+      const lead = Math.max(0, (viewport.width - rail - card.width) / 2);
+      timeline.scrollBy({
+        left: card.left - viewport.left - rail - lead,
+        behavior: reducedMotion ? "instant" : "smooth",
+      });
+    }
+
+    if (reducedMotion && !timeline) {
       firstVipEvent.scrollIntoView({ block: "center", behavior: "instant" });
       return;
     }
@@ -29,6 +45,10 @@ export default function V2ScheduleVipToggle({ label }: { label: string }) {
     const { top, height } = firstVipEvent.getBoundingClientRect();
     const target = start + top + (height - window.innerHeight) / 2;
     const end = Math.max(0, Math.min(target, root.scrollHeight - root.clientHeight));
+    if (reducedMotion) {
+      window.scrollTo({ top: end, behavior: "instant" });
+      return;
+    }
     if (Math.abs(end - start) < 1) return;
 
     const startedAt = performance.now();

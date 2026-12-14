@@ -14,12 +14,19 @@ function easternNow() {
   return { date, minutes: hour * 60 + minute };
 }
 
-export default function V2ScheduleNow({ date, start, end, locale, label }: {
+const NOW_CLASSES = {
+  desktop: "v2-schedule__now",
+  horizontal: "v2-schedule-timeline__now",
+  vertical: "v2-schedule-vertical__now",
+};
+
+export default function V2ScheduleNow({ date, start, end, locale, label, placement = "desktop" }: {
   date: string;
   start: number;
   end: number;
   locale: string;
   label: string;
+  placement?: keyof typeof NOW_CLASSES;
 }) {
   const [now, setNow] = useState<ReturnType<typeof easternNow> | null>(null);
   useEffect(() => {
@@ -39,7 +46,10 @@ export default function V2ScheduleNow({ date, start, end, locale, label }: {
   }).format(new Date(minute * 60_000));
 
   return (
-    <div className="v2-schedule__now" style={{ "--row": minute - start + 1 } as CSSProperties}>
+    <div
+      className={NOW_CLASSES[placement]}
+      style={{ "--row": minute - start + 1, "--timeline-offset": minute - start } as CSSProperties}
+    >
       <span aria-label={label + " " + localTime}>{localTime}</span>
     </div>
   );

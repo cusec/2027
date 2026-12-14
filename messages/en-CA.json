@@ -393,6 +393,8 @@
             "delegate-email-body": "Draft and send HTML email to filtered delegate audiences.",
             "speakers-title": "Speakers and keynotes",
             "speakers-body": "Edit and publish speaker profiles and talks.",
+            "schedule-title": "Schedule",
+            "schedule-body": "Edit session times, titles, and locations on the conference schedule.",
             "report-title": "MTL participant report",
             "report-body": "For the MTL Business Events contract: one row per ticket with city, province, country and postal code. No names or emails. The working sheet shows which tickets still need an account or a postal code.",
             "report-download": "Download report →",
@@ -412,6 +414,29 @@
             "download": "Download CSV →",
             "assign-title": "Assign group tickets",
             "assign-body": "Link delegates on a group order to their own ticket, from the list their head delegate sent."
+        },
+        "scheduleAdmin": {
+            "back": "← Team dashboard",
+            "title": "Schedule editor",
+            "intro": "Edit sessions by day. Saved changes appear on the public schedule and in new calendar downloads.",
+            "signIn": "Sign in",
+            "days": "Conference days",
+            "view": "View public schedule",
+            "instructions": "Open a session to edit it. Use 24-hour Montréal time. A blank field uses the original schedule value. Edit talk titles under Speakers and keynotes.",
+            "startTime": "Start time",
+            "endTime": "End time",
+            "titleEn": "Session title (English)",
+            "titleFr": "Session title (French)",
+            "locationEn": "Location (English)",
+            "locationFr": "Location (French)",
+            "save": "Save changes",
+            "saving": "Saving…",
+            "saved": "Schedule updated.",
+            "invalid": "Check the session fields and enter different start and end times in HH:MM format.",
+            "forbidden": "An Admin account is required to save changes.",
+            "conflict": "This session changed while you were editing. Reload the page before saving again.",
+            "error": "Couldn't save the session. Try again.",
+            "loadError": "Couldn't load the schedule editor. Reload the page to try again."
         },
         "campaigns": {
             "back": "← Team dashboard",
@@ -508,7 +533,18 @@
             },
             "vipSpotlight": "Highlight VIP",
             "vip": "VIP",
+            "timeline": {
+                "daytime": "Daytime timeline",
+                "hall": "Tangerine Hall",
+                "rbc": "RBC Blue Room",
+                "all": "Everyone",
+                "swipe": "Swipe for more times. Tap an event for details.",
+                "earlier": "Earlier times",
+                "later": "Later times",
+                "close": "Close"
+            },
             "program": {
+                "talkTitle": "Talk title: {title}",
                 "room": {
                     "hall": "Tangerine Hall (Cartier I & II)",
                     "rbc": "RBC Blue Room",

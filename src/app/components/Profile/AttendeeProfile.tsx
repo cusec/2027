@@ -7,6 +7,7 @@ import { useRouter, Link } from "@/i18n/navigation";
 import { AVATAR_POSES, type AvatarPose, type ProfileData } from "@/lib/profileSettings";
 import { OPPORTUNITY_OPTIONS, TECH_AREA_OPTIONS, WORK_LOCATION_OPTIONS, WORK_ARRANGEMENT_OPTIONS, PRONOUN_OPTIONS, TRANSPORT_OPTIONS, YES_NO_UNSURE_OPTIONS, CONNECT_SCHOOL_OPTIONS, optionLabel, type Option } from "@/lib/ticketWizardOptions";
 import VipUpgradeGuide from "./VipUpgradeGuide";
+import DelegateEmailPreference from "@/app/components/TicketWizard/DelegateEmailPreference";
 import ResumeUpload from "@/app/components/TicketWizard/ResumeUpload";
 import CityPicker from "@/app/components/TicketWizard/CityPicker";
 import PostalCodeField from "@/app/components/TicketWizard/PostalCodeField";
@@ -112,13 +113,15 @@ export default function AttendeeProfile({ initial, baseURL }: { initial: Profile
           <div className="delegate-pass__avatar"><div className="delegate-pass__platform" aria-hidden="true" />
             {/* The same Blender-rendered mascot assets used throughout the site. */}
             <Image src={`/assets/v2/cubear/cubear-${data.avatarPose}.webp`} alt={t("avatar-alt")} width={280} height={280} />
-            <button className="pass-button pass-button--lime" onClick={() => open("avatar")}>{t("customize")}</button>
           </div>
-          <h2>{data.name}</h2>{pronoun && data.pronoun !== "prefer-not" && <p className="delegate-pass__pronoun">{optionLabel(pronoun, locale)}</p>}
-          <div className="delegate-pass__education"><strong>{data.school}</strong>
-            <p>{[data.fieldOfStudy, data.graduation ? t("class-of", { year: data.graduation }) : ""].filter(Boolean).join(" · ") || t("education-empty")}</p>
+          <div className="delegate-pass__identity">
+            <h2>{data.name}</h2>{pronoun && data.pronoun !== "prefer-not" && <p className="delegate-pass__pronoun">{optionLabel(pronoun, locale)}</p>}
+            <div className="delegate-pass__education"><strong>{data.school}</strong>
+              <p>{[data.fieldOfStudy, data.graduation ? t("class-of", { year: data.graduation }) : ""].filter(Boolean).join(" · ") || t("education-empty")}</p>
+            </div>
+            <div className="delegate-pass__chips"><span>{data.role}</span></div>
           </div>
-          <div className="delegate-pass__chips"><span>{data.role}</span></div>
+          <button className="delegate-pass__customize pass-button pass-button--lime" onClick={() => open("avatar")}>{t("customize")}</button>
         </div>
       </section>
       <div className="pass-profile__details">
@@ -146,6 +149,7 @@ export default function AttendeeProfile({ initial, baseURL }: { initial: Profile
           <div className="profile-settings__row"><div><h2>{t("travel")}</h2><p>{[data.travel.travelCity, data.travel.travelRegion, data.travel.travelCountry].filter(Boolean).join(", ")}</p></div><button className="pass-button" onClick={() => open("travel")}>{t("edit")}</button></div>
           <div className="profile-settings__row"><div><h2>{t("account")}</h2><p>{data.email}</p></div><button className="pass-button" onClick={() => open("account")}>{t("manage")}</button></div>
         </section>
+        <DelegateEmailPreference />
         <p className="profile-notice" role="status">{notice}</p>
       </div>
     </div>
