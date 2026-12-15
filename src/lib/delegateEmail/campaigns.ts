@@ -41,7 +41,7 @@ export function audienceDigest(recipients: Recipient[]) {
 
 export function campaignDraft(campaign: Campaign): Draft {
   return {
-    subject: campaign.subject, html: campaign.html, plain: campaign.plain,
+    subject: campaign.subject, ...(campaign.replyTo && { replyTo: campaign.replyTo }), html: campaign.html, plain: campaign.plain,
     purpose: campaign.purpose, filters: campaign.filters,
   };
 }

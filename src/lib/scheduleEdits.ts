@@ -2,25 +2,15 @@ import "server-only";
 import { model, models, Schema, type Model } from "mongoose";
 import { unstable_cache } from "next/cache";
 import connectMongoDB, { DB_NAME } from "./mongodb";
-import type { ScheduleEditFields } from "./scheduleEditFields";
+import { SCHEDULE_EDIT_FIELDS, type ScheduleEdit, type ScheduleEditFields } from "./scheduleEditFields";
 
-type ScheduleEditRecord = {
-  _id: string;
-  revision: number;
-  fields: ScheduleEditFields;
-};
+type ScheduleEditRecord = ScheduleEdit & { _id: string };
 
 const schema = new Schema<ScheduleEditRecord>({
   _id: { type: String, required: true },
   revision: { type: Number, required: true },
-  fields: {
-    startTime: String,
-    endTime: String,
-    titleEn: String,
-    titleFr: String,
-    locationEn: String,
-    locationFr: String,
-  },
+  fields: Object.fromEntries(SCHEDULE_EDIT_FIELDS.map(field => [field, String])),
+  deleted: Boolean,
 }, { versionKey: false });
 
 const ScheduleEdit = (models.ScheduleEdit as Model<ScheduleEditRecord> | undefined)
@@ -37,12 +27,12 @@ export const getPublicScheduleEdits = unstable_cache(listScheduleEdits, ["schedu
   revalidate: 60,
 });
 
-export async function writeScheduleEdit(id: string, revision: number, fields: ScheduleEditFields) {
+export async function writeScheduleEdit(id: string, revision: number, fields: ScheduleEditFields, deleted = false) {
   await connectMongoDB();
   try {
     const result = await ScheduleEdit.updateOne(
-      { _id: id, revision },
-      { $set: { fields }, $inc: { revision: 1 } },
+      { _id: id, revision, deleted: { $ne: true } },
+      { $set: { fields, deleted }, $inc: { revision: 1 } },
       { upsert: revision === 0, runValidators: true },
     );
     return result.matchedCount === 1 || result.upsertedCount === 1;

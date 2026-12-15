@@ -13,7 +13,7 @@ import {
 } from "@/lib/schedule";
 import { overlapColumns } from "./overlapColumns";
 import { scheduleCalendarLink } from "./scheduleCalendar";
-import { applyScheduleEdit, getProgramDay, type ProgramEvent, type ProgramSection } from "./scheduleProgram";
+import { applyScheduleEdit, getProgramDay, listCustomScheduleEvents, type ProgramEvent, type ProgramSection } from "./scheduleProgram";
 import V2ScheduleEventDetails from "./V2ScheduleEventDetails";
 import V2ScheduleNow from "./V2ScheduleNow";
 import V2ScheduleTimeline, { type TimelineEvent } from "./V2ScheduleTimeline";
@@ -146,17 +146,31 @@ export default async function V2Schedule({ locale, requestedDay, mobileLayout, s
     ? t("allTracks")
     : t("trackGroup", { count: TRACK_NUMBERS[track].length, tracks: TRACK_NUMBERS[track].join(" + ") });
 
+  const translateProgram = (key: string, values?: Record<string, string>) => t(`program.${key}`, values);
+  const customEvents = listCustomScheduleEvents(edits ?? {}, locale, translateProgram);
+  const builtInEvents = CONFERENCE_DAYS.flatMap(day => {
+    let calendarIndex = 0;
+    return normalizeSchedule(getProgramDay(day.slug, translateProgram, talks).events).flatMap(event => {
+      // Assign existing calendar UIDs before applying edits or removing sessions.
+      const uid = event.color === "break" ? event.programId : `${day.date}-${event.start}-${event.track}-${calendarIndex++}`;
+      const edit = edits?.[event.programId];
+      if (edit?.deleted) return [];
+      return [{
+        day: edit?.fields.day || day.slug,
+        event: { ...applyScheduleEdit(event, edit?.fields, locale, translateProgram), _id: uid },
+      }];
+    });
+  });
   const schedule = CONFERENCE_DAYS.map(day => {
     const date = new Date(day.date + "T12:00:00Z");
-    const program = getProgramDay(day.slug, (key, values) => t(`program.${key}`, values), talks);
-    // Keep the original calendar UIDs, even when admins reschedule events.
-    let calendarIndex = 0;
-    const events = normalizeSchedule(normalizeSchedule(program.events).map(event => ({
-      ...applyScheduleEdit(event, edits?.[event.programId]?.fields, locale),
-      _id: event.color === "break" ? undefined : `${day.date}-${event.start}-${event.track}-${calendarIndex++}`,
-    })));
+    const events = normalizeSchedule([
+      ...builtInEvents.filter(row => row.day === day.slug).map(row => row.event),
+      ...customEvents.filter(row => row.day === day.slug).map(({ event }) => ({ ...event, _id: event.programId })),
+    ]);
+    const tracks = [t("program.room.hall"), t("program.room.foyer")];
+    if (day.slug !== "saturday" || events.some(event => event.track === "C")) tracks.push(t("program.room.rbc"));
     const hours = events.length ? [events[0].start, Math.max(...events.map(event => event.end))] as const : undefined;
-    return { ...day, date, weekday: weekday.format(date), events, hours, tracks: program.tracks };
+    return { ...day, date, weekday: weekday.format(date), events, hours, tracks };
   });
 
   const selected = schedule.find(day => day.slug === requestedDay) ?? schedule[0];

@@ -35,6 +35,7 @@ const filters = {
 
 const campaignSchema = new Schema({
   subject: { type: String, required: true },
+  replyTo: String,
   html: { type: String, required: true },
   plain: { type: String, required: true },
   purpose: { type: String, enum: ["promotion", "logistics"], required: true },

@@ -1,6 +1,6 @@
 import type { ScheduleItem } from "@/lib/interface";
-import type { ScheduleColour } from "@/lib/schedule";
-import type { ScheduleEditFields } from "@/lib/scheduleEditFields";
+import { SCHEDULE_COLOURS, type ScheduleColour } from "@/lib/schedule";
+import { CUSTOM_EVENT_ID, type ScheduleEdit, type ScheduleEditFields } from "@/lib/scheduleEditFields";
 
 export type ProgramSection = "timeline" | "closingBreak" | "evening";
 export type ProgramEvent = ScheduleItem & {
@@ -12,7 +12,8 @@ export type ProgramEvent = ScheduleItem & {
   overlay?: boolean;
   featured?: boolean;
 };
-type ScheduledSession = ProgramEvent & { programId: string };
+type ScheduledSession = ProgramEvent & { programId: string; placement: keyof typeof PLACEMENT };
+type Translate = (key: string, values?: Record<string, string>) => string;
 
 const CAREER_FAIRS = new Set(["career1", "career2", "career3", "rbcCareer", "generalCareer"]);
 
@@ -131,29 +132,58 @@ export function getProgramTimes(id: string) {
   return PROGRAM_TIMES.get(id);
 }
 
-export function applyScheduleEdit(event: ScheduledSession, edit: ScheduleEditFields | undefined, locale: string) {
+function eventPlacement(slot: keyof typeof PLACEMENT, t: Translate) {
+  const placement = PLACEMENT[slot];
+  const foyerArea = "area" in placement ? t("foyer." + placement.area) : undefined;
+  const room = "room" in placement ? placement.room : undefined;
+  return {
+    placement: slot, track: placement.track, section: placement.section, room, foyerArea,
+    overlay: "overlay" in placement ? placement.overlay : undefined,
+    location: foyerArea ? t("foyerLocation", { room: t("room.foyer"), area: foyerArea })
+      : room ? t("room." + room) : undefined,
+  };
+}
+
+export function applyScheduleEdit<T extends ScheduledSession>(event: T, edit: ScheduleEditFields | undefined, locale: string, t: Translate) {
   if (!edit) return event;
   const french = locale === "fr-CA";
+  const placement = edit.placement && Object.hasOwn(PLACEMENT, edit.placement)
+    ? eventPlacement(edit.placement as keyof typeof PLACEMENT, t) : event;
+  const color = SCHEDULE_COLOURS.find(choice => choice === edit.color) ?? event.color;
   return {
     ...event,
+    ...placement,
+    color,
     startTime: edit.startTime || event.startTime,
     endTime: edit.endTime || event.endTime,
     title: (french ? edit.titleFr : edit.titleEn) || event.title,
-    location: (french ? edit.locationFr : edit.locationEn) || event.location,
+    location: (french ? edit.locationFr : edit.locationEn) || placement.location,
+    description: (french ? edit.descriptionFr : edit.descriptionEn) || event.description,
+    vip: edit.vip ? edit.vip === "true" : event.vip,
+    careerFair: edit.color ? color === "secondary" : event.careerFair,
   };
+}
+
+export function listCustomScheduleEvents(edits: Record<string, ScheduleEdit>, locale: string, t: Translate) {
+  return Object.entries(edits).flatMap(([id, edit]) => {
+    if (!CUSTOM_EVENT_ID.test(id) || edit.deleted) return [];
+    const fields = edit.fields;
+    const fallback: ScheduledSession = {
+      ...eventPlacement("hall", t), programId: id, title: fields.titleEn ?? "",
+      startTime: "", endTime: "", color: "accent",
+    };
+    return [{ day: fields.day, event: applyScheduleEdit(fallback, fields, locale, t) }];
+  });
 }
 
 export function getProgramDay(
   day: keyof typeof PROGRAM,
-  t: (key: string, values?: Record<string, string>) => string,
+  t: Translate,
   talks?: ReadonlyMap<string, { title?: string; abstract?: string } | undefined>,
 ) {
   const sessions: readonly Session[] = PROGRAM[day];
   const foyer = t("room.foyer");
-  const foyerLocation = (area: string) => t("foyerLocation", { room: foyer, area });
   const events: ScheduledSession[] = sessions.map(([key, startTime, endTime, color, slot, vip, instance]) => {
-    const placement = PLACEMENT[slot];
-    const foyerArea = "area" in placement ? t("foyer." + placement.area) : undefined;
     const speaker = SPEAKER_NAMES.get(key);
     const talk = speaker ? talks?.get(speaker) : undefined;
     const talkTitle = talk?.title;
@@ -169,12 +199,7 @@ export function getProgramDay(
       startTime,
       endTime,
       color,
-      track: placement.track,
-      section: placement.section,
-      room: "room" in placement ? placement.room : undefined,
-      foyerArea,
-      overlay: "overlay" in placement ? placement.overlay : undefined,
-      location: foyerArea ? foyerLocation(foyerArea) : "room" in placement ? t("room." + placement.room) : undefined,
+      ...eventPlacement(slot, t),
       vip,
       careerFair: CAREER_FAIRS.has(key),
       featured: key === "hackathon" || undefined,

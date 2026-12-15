@@ -33,21 +33,21 @@
 .pass-button:hover:not(:disabled),
 .pass-dialog :is(.wizard-file__pick, .wizard-file__action, .wizard-verify-link):hover:not(:disabled) {
   background: var(--v2-ink);
-  color: var(--v2-white);
+  color: var(--v2-white-pure);
   box-shadow: 0 6px 16px rgba(31,59,44,.28);
   transform: translateY(-2px);
 }
 .pass-button--lime, .pass-dialog .wizard-file__pick { background: var(--v2-lime); }
 .pass-button--lime:hover:not(:disabled), .pass-dialog .wizard-file__pick:hover:not(:disabled) { background: var(--v2-white-pure); color: var(--v2-ink-deep); }
-.pass-button--dark { color: var(--v2-white); background: rgba(255,255,255,.1); }
-.pass-button--dark:hover:not(:disabled) { color: var(--v2-ink-deep); background: var(--v2-white); }
+.pass-button--dark { color: var(--v2-white-pure); background: rgba(255,255,255,.1); }
+.pass-button--dark:hover:not(:disabled) { color: var(--v2-ink-deep); background: var(--v2-white-pure); }
 .pass-button:active:not(:disabled),
 .pass-dialog :is(.wizard-file__pick, .wizard-file__action, .wizard-verify-link):active:not(:disabled) {
   transform: translateY(2px) scale(.985);
   box-shadow: 0 2px 6px rgba(31,59,44,.3);
 }
 .pass-dialog .wizard-file__pick svg { color: inherit; }
-.pass-dialog .wizard-file__action { padding-inline: 16px; background: var(--v2-mint); }
+.pass-dialog .wizard-file__action { padding-inline: 16px; background: #dff6ee; }
 .pass-dialog .wizard-verify-link { margin-top: 8px; text-transform: none; }
 .pass-profile :is(button,a,input,select):focus-visible, .pass-dialog :is(button,a,input,select):focus-visible { outline: 3px solid var(--v2-blue); outline-offset: 4px; }
 .pass-profile button:disabled, .pass-dialog button:disabled { cursor: var(--cursor-arrow); opacity: .55; }
@@ -74,7 +74,6 @@
 .delegate-pass__chips > * { padding: 6px 12px; border-radius: 22px; border: 1px solid #328e77; background: #59bca333; color: #135c48; font: inherit; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; }
 .pass-profile__details { display: grid; gap: 24px; min-width: 0; }
 .pass-profile__details .v2-email-preference { width: 100%; max-width: none; margin: 0; }
-.pass-profile__details .v2-email-preference .v2-btn { margin-top: 18px; }
 .profile-ticket { display: flex; min-height: 186px; color: var(--v2-white); border-radius: 26px; background: linear-gradient(125deg, #123b3d, #0b2419 65%, #193b22); overflow: hidden; }
 .profile-ticket__main { flex: 1; min-width: 0; padding: 26px 30px; }
 .profile-eyebrow { margin: 0 0 12px; font-size: 11px; letter-spacing: .2em; font-weight: 800; text-transform: uppercase; color: var(--v2-lime); }
@@ -114,7 +113,7 @@
 .pass-dialog__head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: #e6f7f0; padding: 20px 26px; border-bottom: 1px solid #1f3b2c22; }
 .pass-dialog__head h2 { margin: 0; font-size: 22px; font-weight: 800; }
 .pass-dialog__head button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; color: var(--v2-ink-deep); background: white; cursor: var(--cursor-hand); transition: background-color 160ms ease, color 160ms ease, transform 160ms ease; }
-.pass-dialog__head button:hover:not(:disabled) { background: var(--v2-ink); color: var(--v2-white); transform: translateY(-2px); }
+.pass-dialog__head button:hover:not(:disabled) { background: var(--v2-ink); color: var(--v2-white-pure); transform: translateY(-2px); }
 .pass-dialog__head button:active:not(:disabled) { transform: translateY(2px) scale(.985); }
 .pass-dialog__body { padding: 25px 26px; }
 .pass-editor { display: grid; gap: 22px; font-size: 14px; }
@@ -138,7 +137,7 @@
 .pass-avatar-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .pass-avatar-options button { min-width: 0; display: grid; gap: 6px; justify-items: center; padding: 14px 7px; border-radius: 15px; border: 0; background: var(--v2-mint); color: var(--v2-ink-deep); cursor: var(--cursor-hand); font: inherit; font-size: 12px; transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
 .pass-avatar-options button[aria-pressed=true] { background: var(--v2-lime); font-weight: 800; }
-.pass-avatar-options button:hover:not(:disabled) { background: var(--v2-ink); color: var(--v2-white); box-shadow: 0 6px 16px rgba(31,59,44,.28); transform: translateY(-2px); }
+.pass-avatar-options button:hover:not(:disabled) { background: var(--v2-ink); color: var(--v2-white-pure); box-shadow: 0 6px 16px rgba(31,59,44,.28); transform: translateY(-2px); }
 .pass-avatar-options button:active:not(:disabled) { transform: translateY(2px) scale(.985); }
 .pass-avatar-options img { width: 100%; height: 100px; object-fit: contain; }
 @media (prefers-reduced-motion: reduce) {
@@ -259,7 +258,6 @@
   .profile-settings__row > div { flex: 1 1 140px; }
   .profile-settings__row .pass-button { max-width: 100%; text-align: center; }
   .profile-hunt { padding-inline: 16px; }
-  .pass-profile__details .v2-email-preference { padding: 16px; }
   .pass-profile__details .v2-email-preference .v2-btn { max-width: 100%; white-space: normal; text-align: center; }
   .pass-dialog__head, .pass-dialog__body { padding: 14px 16px; }
   .pass-editor input:not([type=checkbox]), .pass-editor select { font-size: 16px; }

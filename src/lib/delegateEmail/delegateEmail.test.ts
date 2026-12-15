@@ -183,10 +183,20 @@ describe("delegate message", () => {
     expect(parseDraft({ ...draft, filters: { ...defaultDraft.filters, schools: ["unknown-school"] } })).toBeNull();
   });
 
+  it("accepts a single optional reply address and rejects malformed addresses", () => {
+    const draft = { ...defaultDraft, subject: "Check in", html: "<p>Hi</p>", plain: "Hi" };
+    expect(parseDraft({ ...draft, replyTo: " Events@cusec.net " })?.replyTo).toBe("events@cusec.net");
+    expect(parseDraft({ ...draft, replyTo: "" })?.replyTo).toBeUndefined();
+    for (const replyTo of ["a@b.test,b@b.test", "Events <events@cusec.net>", "events@cusec.net\r\nBcc: other@cusec.net", 123]) {
+      expect(parseDraft({ ...draft, replyTo })).toBeNull();
+    }
+  });
+
   it("sends only a labeled test when test delivery is enabled without live delivery", async () => {
     vi.stubEnv("DELEGATE_EMAIL_FAKE", "false");
     vi.stubEnv("DELEGATE_EMAIL_ENABLED", "false");
     vi.stubEnv("DELEGATE_EMAIL_TEST_ENABLED", "true");
+    vi.stubEnv("DELEGATE_EMAIL_REPLY_TO", undefined);
     vi.stubEnv("DELEGATE_EMAIL_FROM", "CUSEC <news@cusec.net>");
     vi.stubEnv("DELEGATE_EMAIL_ORIGIN", "https://example.test");
     vi.stubEnv("DELEGATE_EMAIL_CONTACT", "CUSEC test sender");
@@ -205,7 +215,7 @@ describe("delegate message", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     await expect(sendEmail({ ...message, test: true })).resolves.toBe("provider-test");
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({
-      to: ["tester@example.test"], subject: "[TEST] CUSEC", tags: [{ name: "delegate_test", value: "isolated-test" }],
+      to: ["tester@example.test"], subject: "[TEST] CUSEC", reply_to: "chair@cusec.net", tags: [{ name: "delegate_test", value: "isolated-test" }],
     });
   });
 
@@ -221,12 +231,13 @@ describe("delegate message", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(sendEmail({
-      draft: { ...defaultDraft, subject: "CUSEC", html: "<p>{{greeting}}</p>", plain: "{{greeting}}" },
+      draft: { ...defaultDraft, subject: "CUSEC", replyTo: "events@cusec.net", html: "<p>{{greeting}}</p>", plain: "{{greeting}}" },
       email: "guest@example.test", firstName: "<Pat>", idempotencyKey: "stable-test-key", unsubscribeReference: "campaign.0",
     })).resolves.toBe("provider-test");
     const [, options] = fetchMock.mock.calls[0];
     const payload = JSON.parse(String(options?.body));
     expect(options?.headers).toMatchObject({ "Idempotency-Key": "stable-test-key" });
+    expect(payload.reply_to).toBe("events@cusec.net");
     expect(payload.html).toContain("Hi &lt;Pat&gt;,");
     expect(payload.text).toContain("Hi <Pat>,");
     expect(payload.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");

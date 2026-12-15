@@ -1,12 +1,15 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { ATTENDEE_TYPE_OPTIONS, TECH_AREA_OPTIONS } from "@/lib/ticketWizardOptions";
 import { INSTITUTIONS } from "@/lib/institutions";
-import { audienceSources, normalizeEmail, type Draft, type Filters } from "./contracts";
+import { audienceSources, normalizeEmail, normalizeSingleEmail, type Draft, type Filters } from "./contracts";
 
 export function parseDraft(value: unknown): Draft | null {
   if (!value || typeof value !== "object") return null;
   const input = value as Partial<Draft>;
   const subject = typeof input.subject === "string" ? input.subject.trim() : "";
+  if (input.replyTo !== undefined && typeof input.replyTo !== "string") return null;
+  const replyTo = normalizeSingleEmail(input.replyTo);
+  if (input.replyTo?.trim() && !replyTo) return null;
   const html = typeof input.html === "string" ? input.html.trim() : "";
   const plain = typeof input.plain === "string" ? input.plain.trim() : "";
   if (!subject || subject.length > 200 || /[\r\n]/.test(subject) || !html || html.length > 100_000 || !plain || plain.length > 40_000) return null;
@@ -30,7 +33,7 @@ export function parseDraft(value: unknown): Draft | null {
     attendeeTypes: [...new Set(filters.attendeeTypes)].sort(),
     interests: [...new Set(filters.interests)].sort(),
   };
-  return { subject, html, plain, purpose: input.purpose, filters: normalized };
+  return { subject, ...(replyTo && { replyTo }), html, plain, purpose: input.purpose, filters: normalized };
 }
 
 function validOptions(value: unknown, allowed: string[]): value is string[] {
@@ -147,7 +150,7 @@ export async function sendEmail(input: {
     method: "POST",
     headers: { Authorization: `Bearer ${config.key}`, "Content-Type": "application/json", "Idempotency-Key": input.idempotencyKey },
     body: JSON.stringify({
-      from: config.from, reply_to: config.replyTo, to: [input.email], headers,
+      from: config.from, reply_to: input.draft.replyTo || config.replyTo, to: [input.email], headers,
       subject: input.test ? `[TEST] ${input.draft.subject}` : input.draft.subject,
       html, text, attachments,
       tags: [{ name: input.test ? "delegate_test" : "delegate_delivery", value: input.idempotencyKey }],

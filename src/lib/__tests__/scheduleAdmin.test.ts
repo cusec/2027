@@ -36,8 +36,8 @@ function form(overrides: Record<string, string> = {}) {
   return data;
 }
 
-async function publicSchedule(locale: string) {
-  const html = renderToStaticMarkup(await V2Schedule({ locale, requestedDay: "thursday" }));
+async function publicSchedule(locale: string, day = "thursday") {
+  const html = renderToStaticMarkup(await V2Schedule({ locale, requestedDay: day }));
   const encoded = html.match(/href="data:text\/calendar;charset=utf-8,([^"]+)"/)?.[1] ?? "";
   return { html, calendar: decodeURIComponent(encoded).replaceAll("\r\n ", "") };
 }
@@ -96,6 +96,46 @@ describe("public schedule administration", () => {
       expect(calendar).toContain(`SUMMARY:${title}\r\nDESCRIPTION:${byline}\\n\\n${description}\r\nLOCATION:${location}`);
       expect(calendar.match(/BEGIN:VEVENT/g)).toHaveLength(original.calendar.match(/BEGIN:VEVENT/g)?.length ?? 0);
     }
+  });
+
+  it("creates an event, moves and reclassifies it, then removes it from the schedule and calendar", async () => {
+    expect(await saveScheduleEvent(form({ operation: "create" }))).toEqual({ status: "invalid" });
+    const created = { operation: "create", day: "thursday", titleEn: "Synthetic workshop", titleFr: "Atelier fictif",
+      startTime: "11:15", endTime: "12:00", color: "sea", placement: "hall", vip: "true" };
+    expect(await saveScheduleEvent(form(created))).toEqual({ status: "saved", revision: 1 });
+    const [id, , fields] = mocks.write.mock.calls[0];
+    expect(id).toMatch(/^custom-/);
+    mocks.read.mockResolvedValue({ [id]: { revision: 1, fields } });
+    const initial = await publicSchedule("fr-CA");
+    expect(initial.calendar).toContain(`UID:${id}@cusec.net`);
+    expect(initial.calendar).toContain("SUMMARY:Atelier fictif");
+    expect(initial.calendar).toContain("LOCATION:Salle Tangerine");
+
+    expect(await saveScheduleEvent(form({ ...created, operation: "", id, revision: "1",
+      day: "saturday", color: "white", placement: "rbc", descriptionEn: "A short panel." }))).toEqual({ status: "saved", revision: 2 });
+    const [, , movedFields] = mocks.write.mock.calls[1];
+    mocks.read.mockResolvedValue({ [id]: { revision: 2, fields: movedFields } });
+    expect((await publicSchedule("en-CA")).html).not.toContain("Synthetic workshop");
+    const moved = await publicSchedule("en-CA", "saturday");
+    expect(moved.html).toContain('data-category="talks"');
+    expect(moved.calendar).toContain(`UID:${id}@cusec.net`);
+    expect(moved.calendar).toContain("LOCATION:RBC Blue Room");
+    expect(moved.calendar).toContain("DESCRIPTION:A short panel.");
+
+    expect(await saveScheduleEvent(form({ operation: "delete", id, revision: "2" }))).toEqual({ status: "saved", revision: 3 });
+    expect(mocks.write).toHaveBeenLastCalledWith(id, 2, {}, true);
+    mocks.read.mockResolvedValue({ [id]: { revision: 3, fields: {}, deleted: true } });
+    expect((await publicSchedule("en-CA", "saturday")).calendar).not.toContain(id);
+  });
+
+  it("keeps other calendar UIDs stable when removing an original event", async () => {
+    const original = await publicSchedule("en-CA");
+    const id = "thursday-ivan";
+    expect(await saveScheduleEvent(form({ operation: "delete", id }))).toEqual({ status: "saved", revision: 1 });
+    mocks.read.mockResolvedValue({ [id]: { revision: 1, fields: {}, deleted: true } });
+    const removed = await publicSchedule("en-CA");
+    const uids = (calendar: string) => calendar.match(/^UID:.+$/gm);
+    expect(uids(removed.calendar)).toEqual(uids(original.calendar)?.filter(uid => !uid.includes("2027-01-07-595-A-2")));
   });
 
   it("reports a stale edit without invalidating the published schedule", async () => {

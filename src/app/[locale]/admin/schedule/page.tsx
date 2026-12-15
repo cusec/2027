@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { auth0 } from "@/lib/auth0";
-import { CONFERENCE_DAYS, scheduleMinutes } from "@/lib/schedule";
+import { CONFERENCE_DAYS } from "@/lib/schedule";
 import { listScheduleEdits } from "@/lib/scheduleEdits";
 import { isPublicScheduleEnabled } from "@/lib/scheduleVisibility";
 import { getPathname, Link, notFound } from "@/i18n/navigation";
 import V2Scene from "@/app/components/v2/Scene/V2Scene";
-import { applyScheduleEdit, getProgramDay } from "@/app/components/v2/Schedule/scheduleProgram";
-import ScheduleEventForm from "./ScheduleEventForm";
+import { applyScheduleEdit, getProgramDay, listCustomScheduleEvents } from "@/app/components/v2/Schedule/scheduleProgram";
+import ScheduleCalendarEditor from "./ScheduleCalendarEditor";
 
 export const metadata: Metadata = { title: "Schedule editor", robots: { index: false, follow: false } };
 
@@ -33,24 +33,30 @@ export default async function ScheduleAdminPage({ params, searchParams }: {
     getTranslations({ locale: "fr-CA", namespace: "V2.schedule.program" }),
     listScheduleEdits(),
   ]).then(([en, fr, edits]) => {
-    const english = getProgramDay(day.slug, en).events;
-    const french = getProgramDay(day.slug, fr).events;
-    return english.map((event, index) => {
-      const translated = french[index];
-      const edit = edits[event.programId];
-      return {
-        event: applyScheduleEdit(locale === "fr-CA" ? translated : event, edit?.fields, locale),
-        edit,
-        defaults: {
-          startTime: event.startTime,
-          endTime: event.endTime,
-          titleEn: event.title,
-          titleFr: translated.title,
-          locationEn: event.location,
-          locationFr: translated.location,
-        },
-      };
-    }).sort((a, b) => (scheduleMinutes(a.event.startTime) ?? 0) - (scheduleMinutes(b.event.startTime) ?? 0));
+    const translate = locale === "fr-CA" ? fr : en;
+    const builtIn = CONFERENCE_DAYS.flatMap(originalDay => {
+      const english = getProgramDay(originalDay.slug, en).events;
+      const french = getProgramDay(originalDay.slug, fr).events;
+      return english.flatMap((event, index) => {
+        const edit = edits[event.programId];
+        if (edit?.deleted || (edit?.fields.day || originalDay.slug) !== day.slug) return [];
+        const translated = french[index];
+        return [{
+          event: applyScheduleEdit(locale === "fr-CA" ? translated : event, edit?.fields, locale, translate),
+          edit,
+          defaults: {
+            day: originalDay.slug, placement: event.placement, color: event.color, vip: String(Boolean(event.vip)),
+            startTime: event.startTime, endTime: event.endTime,
+            titleEn: event.title, titleFr: translated.title,
+            locationEn: event.location, locationFr: translated.location,
+          },
+        }];
+      });
+    });
+    const custom = listCustomScheduleEvents(edits, locale, translate)
+      .filter(row => row.day === day.slug)
+      .map(({ event }) => ({ event, edit: edits[event.programId], defaults: {} }));
+    return [...builtIn, ...custom];
   }).catch((error: unknown) => {
     console.error("Could not load the schedule editor", error);
     return null;
@@ -59,13 +65,13 @@ export default async function ScheduleAdminPage({ params, searchParams }: {
   return (
     <main className="v2 v2-admin v2-campaign">
       <V2Scene>
-        <div className="v2-admin__wrap">
+        <div className="v2-admin__wrap v2-schedule-admin__wrap">
           <section className="v2-glass v2-admin__panel">
             <Link className="v2-admin__back" href="/admin">{t("back")}</Link>
             <h1 className="v2-pixel v2-admin__title">{t("title")}</h1>
             <p className="v2-admin__intro">{t("intro")}</p>
             {!user ? (
-              <a className="v2-btn v2-btn--primary" href={`/auth/login?returnTo=${encodeURIComponent(getPathname({ locale, href: "/admin/schedule" }))}`}>
+              <a className="v2-btn v2-btn--primary" href={`/auth/login?returnTo=${encodeURIComponent(getPathname({ locale, href: { pathname: "/admin/schedule", query: { day: day.slug } } }))}`}>
                 {t("signIn")}
               </a>
             ) : rows ? (
@@ -86,19 +92,7 @@ export default async function ScheduleAdminPage({ params, searchParams }: {
                   <Link href={{ pathname: "/schedule", query: { day: day.slug } }}>{t("view")}</Link>
                 )}
                 <p className="v2-campaign__note">{t("instructions")}</p>
-                <div className="v2-campaign__list">
-                  {rows.map(({ event, edit, defaults }) => (
-                    <details key={event.programId} className="v2-campaign__row v2-schedule-admin__session">
-                      <summary>{event.startTime}–{event.endTime} · {event.title}</summary>
-                      <ScheduleEventForm
-                        id={event.programId}
-                        initialRevision={edit?.revision ?? 0}
-                        initialFields={edit?.fields}
-                        defaults={defaults}
-                      />
-                    </details>
-                  ))}
-                </div>
+                <ScheduleCalendarEditor key={day.slug} day={day.slug} rows={rows} />
               </>
             ) : <p role="alert">{t("loadError")}</p>}
           </section>

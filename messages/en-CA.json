@@ -207,6 +207,9 @@
             "translation-hint": "Blank French fields use the English text."
         },
         "delegateEmail": {
+            "replyTo": "Reply-to email (optional)",
+            "replyToHelp": "Use Individual email delivery for a custom reply address. Leave this blank to use the default address.",
+            "replyToReview": "Replies go to {email}.",
             "back": "← Team dashboard",
             "title": "Delegate Email",
             "intro": "Build an audience, test your message, and review delivery.",
@@ -344,6 +347,7 @@
             },
             "errors": {
                 "broadcast-disabled": "Resend Broadcasts are disabled.",
+                "reply-to-direct": "Choose Individual email delivery to use your custom reply address.",
                 "broadcast-draft": "Resend Broadcasts support promotional drafts with hosted HTTPS images. Replace any inline CID image references.",
                 "gmail-disabled": "Gmail export is disabled.",
                 "operation-failed": "The operation failed. Try again.",
@@ -416,13 +420,63 @@
             "assign-body": "Link delegates on a group order to their own ticket, from the list their head delegate sent."
         },
         "scheduleAdmin": {
+            "add": "Add event",
+            "delete": "Delete event",
+            "confirmDelete": "Remove this event from the public schedule?",
+            "keep": "Keep event",
+            "cancel": "Cancel",
+            "calendar": "Day calendar",
+            "empty": "No events scheduled for this day.",
+            "allRooms": "All rooms",
+            "day": "Day",
+            "placement": "Calendar location",
+            "color": "Event type",
+            "vip": "Audience",
+            "original": "Original ({value})",
+            "descriptionEn": "Description (English)",
+            "descriptionFr": "Description (French)",
+            "options": {
+                "day": {
+                    "thursday": "Thursday",
+                    "friday": "Friday",
+                    "saturday": "Saturday"
+                },
+                "color": {
+                    "primary": "Keynote",
+                    "white": "Talk or panel",
+                    "sea": "Workshop",
+                    "secondary": "Career fair",
+                    "accent": "Community event",
+                    "sunset": "After-hours event",
+                    "break": "Break"
+                },
+                "placement": {
+                    "hall": "Tangerine Hall",
+                    "career": "Foyer · Career fair",
+                    "rbc": "RBC Blue Room",
+                    "rbcOverlay": "RBC Blue Room · Concurrent event",
+                    "midday": "All rooms · Daytime",
+                    "registration": "Foyer · Registration",
+                    "foyerEvents": "Foyer · Events",
+                    "headshots": "Foyer · Headshots",
+                    "photoBooth": "Foyer · Photo booth",
+                    "eveningBreak": "All rooms · Evening break",
+                    "eveningHall": "Tangerine Hall · After hours",
+                    "eveningFoyer": "Foyer · After hours",
+                    "offsite": "Off-site · After hours"
+                },
+                "vip": {
+                    "true": "VIP only",
+                    "false": "Everyone"
+                }
+            },
             "back": "← Team dashboard",
             "title": "Schedule editor",
             "intro": "Edit sessions by day. Saved changes appear on the public schedule and in new calendar downloads.",
             "signIn": "Sign in",
             "days": "Conference days",
             "view": "View public schedule",
-            "instructions": "Open a session to edit it. Use 24-hour Montréal time. A blank field uses the original schedule value. Edit talk titles under Speakers and keynotes.",
+            "instructions": "Select an event on the calendar to edit it, or add an event. Use 24-hour Montréal time. Blank fields on original events use the published defaults.",
             "startTime": "Start time",
             "endTime": "End time",
             "titleEn": "Session title (English)",
@@ -546,7 +600,7 @@
             "program": {
                 "by": "By: {name}",
                 "room": {
-                    "hall": "Tangerine Hall (Cartier I & II)",
+                    "hall": "Tangerine Hall",
                     "rbc": "RBC Blue Room",
                     "offsite": "Off-site",
                     "foyer": "Foyer"

@@ -21,6 +21,7 @@ export interface Filters {
 
 export interface Draft {
   subject: string;
+  replyTo?: string;
   html: string;
   plain: string;
   purpose: Purpose;
@@ -42,4 +43,9 @@ export function normalizeEmail(value: unknown): string {
   if (typeof value !== "string") return "";
   const email = value.trim().toLowerCase();
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
+}
+
+export function normalizeSingleEmail(value: unknown) {
+  const email = normalizeEmail(value);
+  return /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(email) ? email : "";
 }

@@ -97,6 +97,7 @@ export default function DelegateEmailAdmin() {
   const canTest = saved && !dirty && editable && selectedTestEmail && list?.testMode !== "disabled";
   const review = preview && preview.sendable > 0 && saved && !dirty;
   const needsTest = Boolean(channel && channel !== "gmail" && !saved?.tested);
+  const replyToNeedsDirect = Boolean(draft.replyTo?.trim() && channel && channel !== "direct");
   const broadcastUsesCid = channel === "broadcast" && /\bcid:/i.test(draft.html);
   const hasChannels = list?.available || list?.broadcastAvailable || list?.gmailAvailable;
   const search = schoolSearch.trim().toLocaleLowerCase(locale);
@@ -115,7 +116,7 @@ export default function DelegateEmailAdmin() {
   const load = async (id: string, page = 1) => {
     const data = await api<Saved>(undefined, id, page);
     setSaved(data);
-    setDraft({ subject: data.subject, html: data.html, plain: data.plain, purpose: data.purpose, filters: data.filters });
+    setDraft({ subject: data.subject, replyTo: data.replyTo, html: data.html, plain: data.plain, purpose: data.purpose, filters: data.filters });
     setDirty(false);
     setChannel("");
     setSchoolSearch("");
@@ -186,6 +187,8 @@ export default function DelegateEmailAdmin() {
             const purpose = event.target.value as Draft["purpose"];
             updateDraft({ purpose, filters: { ...draft.filters, ticket: purpose === "logistics" ? "confirmed" : draft.filters.ticket } });
           }}><option value="promotion">{t("promotion")}</option><option value="logistics">{t("logistics")}</option></select></label>
+          <label>{t("replyTo")} <input type="email" maxLength={254} value={draft.replyTo ?? ""} placeholder={list?.sender?.replyTo ?? "chair@cusec.net"} disabled={busy} onChange={event => updateDraft({ replyTo: event.target.value })} /></label>
+          <p>{t("replyToHelp")}</p>
           <label>{t("subject")} <input maxLength={200} value={draft.subject} disabled={busy} onChange={event => updateDraft({ subject: event.target.value })} /></label>
         </div>
         <p>{t("variables")}</p>
@@ -400,8 +403,10 @@ export default function DelegateEmailAdmin() {
             </div>
             {draft.purpose === "promotion" && list && !list.broadcastAvailable && <p>{t("errors.broadcast-disabled")}</p>}
             {broadcastUsesCid && <p>{t("errors.broadcast-draft")}</p>}
+            {draft.replyTo && <p>{t("replyToReview", { email: draft.replyTo })}</p>}
+            {replyToNeedsDirect && <p>{t("errors.reply-to-direct")}</p>}
             {needsTest && <p>{t("errors.test-required")}</p>}
-            {channel && !needsTest && !broadcastUsesCid && <div className="v2-email__actions">
+            {channel && !needsTest && !broadcastUsesCid && !replyToNeedsDirect && <div className="v2-email__actions">
               <label><input type="checkbox" checked={confirm} onChange={event => setConfirm(event.target.checked)} /> {
                 t(channel === "gmail" ? "exportApproval" : "approval", { count: preview.sendable, subject: draft.subject })
               }</label>
@@ -415,6 +420,7 @@ export default function DelegateEmailAdmin() {
       </section>
     </> : saved && <section className="v2-campaign__section">
       <h2>{saved.subject}</h2>
+      {saved.replyTo && <p>{t("replyToReview", { email: saved.replyTo })}</p>}
       <p>{t(`channels.${saved.channel}`)} · {t(`status.${saved.status}`)}</p>
       {saved.channel !== "direct" && <p>{t("approvedAudience", { count: saved.audienceCount })}</p>}
       {saved.broadcastIssue && t.has(`reason.${saved.broadcastIssue}`) && <p>{t(`reason.${saved.broadcastIssue}`)}</p>}

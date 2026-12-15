@@ -207,6 +207,9 @@
             "translation-hint": "Les champs français vides utilisent le texte anglais."
         },
         "delegateEmail": {
+            "replyTo": "Adresse de réponse (facultative)",
+            "replyToHelp": "Utilisez l’envoi de courriels individuels pour choisir une adresse de réponse. Laissez ce champ vide pour utiliser l’adresse par défaut.",
+            "replyToReview": "Les réponses seront envoyées à {email}.",
             "back": "← Tableau de bord",
             "title": "Courriels aux délégués",
             "intro": "Composez votre liste, testez votre message et suivez les envois.",
@@ -344,6 +347,7 @@
             },
             "errors": {
                 "broadcast-disabled": "Les diffusions Resend sont désactivées.",
+                "reply-to-direct": "Choisissez l’envoi de courriels individuels pour utiliser votre adresse de réponse.",
                 "broadcast-draft": "Les diffusions Resend prennent en charge les brouillons promotionnels avec des images hébergées en HTTPS. Remplacez les références aux images CID.",
                 "gmail-disabled": "L’export Gmail est désactivé.",
                 "operation-failed": "L’opération a échoué. Réessayez.",
@@ -416,13 +420,63 @@
             "assign-body": "Associer chaque délégué d’une commande de groupe à son propre billet, à partir de la liste envoyée par le chef de délégation."
         },
         "scheduleAdmin": {
+            "add": "Ajouter un événement",
+            "delete": "Supprimer l’événement",
+            "confirmDelete": "Retirer cet événement de l’horaire public?",
+            "keep": "Conserver l’événement",
+            "cancel": "Annuler",
+            "calendar": "Calendrier du jour",
+            "empty": "Aucun événement prévu pour cette journée.",
+            "allRooms": "Toutes les salles",
+            "day": "Jour",
+            "placement": "Emplacement dans le calendrier",
+            "color": "Type d’événement",
+            "vip": "Public",
+            "original": "Original ({value})",
+            "descriptionEn": "Description (anglais)",
+            "descriptionFr": "Description (français)",
+            "options": {
+                "day": {
+                    "thursday": "Jeudi",
+                    "friday": "Vendredi",
+                    "saturday": "Samedi"
+                },
+                "color": {
+                    "primary": "Conférence principale",
+                    "white": "Présentation ou panel",
+                    "sea": "Atelier",
+                    "secondary": "Salon de l’emploi",
+                    "accent": "Événement communautaire",
+                    "sunset": "Activité en soirée",
+                    "break": "Pause"
+                },
+                "placement": {
+                    "hall": "Salle Tangerine",
+                    "career": "Foyer · Salon de l’emploi",
+                    "rbc": "Salle bleue RBC",
+                    "rbcOverlay": "Salle bleue RBC · Événement en parallèle",
+                    "midday": "Toutes les salles · En journée",
+                    "registration": "Foyer · Inscription",
+                    "foyerEvents": "Foyer · Événements",
+                    "headshots": "Foyer · Portraits",
+                    "photoBooth": "Foyer · Cabine photo",
+                    "eveningBreak": "Toutes les salles · Pause en soirée",
+                    "eveningHall": "Salle Tangerine · En soirée",
+                    "eveningFoyer": "Foyer · En soirée",
+                    "offsite": "Hors site · En soirée"
+                },
+                "vip": {
+                    "true": "VIP seulement",
+                    "false": "Tout le monde"
+                }
+            },
             "back": "← Tableau de bord",
             "title": "Modifier l’horaire",
             "intro": "Modifiez les activités par jour. Les changements enregistrés apparaissent dans l’horaire public et dans les nouveaux téléchargements du calendrier.",
             "signIn": "Se connecter",
             "days": "Jours de la conférence",
             "view": "Voir l’horaire public",
-            "instructions": "Ouvrez une activité pour la modifier. Utilisez l’heure de Montréal au format 24 heures. Un champ vide reprend la valeur d’origine. Modifiez les titres des présentations dans la section Conférenciers et conférences d’ouverture.",
+            "instructions": "Sélectionnez un événement dans le calendrier pour le modifier ou ajoutez un événement. Utilisez l’heure de Montréal au format 24 heures. Les champs vides des événements d’origine utilisent les valeurs par défaut.",
             "startTime": "Heure de début",
             "endTime": "Heure de fin",
             "titleEn": "Titre de l’activité (anglais)",
@@ -546,7 +600,7 @@
             "program": {
                 "by": "Par : {name}",
                 "room": {
-                    "hall": "Salle Tangerine (Cartier I et II)",
+                    "hall": "Salle Tangerine",
                     "rbc": "Salle bleue RBC",
                     "offsite": "Hors site",
                     "foyer": "Foyer"

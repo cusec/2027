@@ -63,6 +63,26 @@ describe("delegate campaign confirmation", () => {
     expect(mock.findById).not.toHaveBeenCalled();
   });
 
+  it("clears a reply-to override when the draft field is blank and requires a fresh test", async () => {
+    mock.update.mockResolvedValue({ modifiedCount: 1 });
+    const draft = { ...defaultDraft, subject: "Update", html: "<p>Hello</p>", plain: "Hello", replyTo: "" };
+    expect((await POST(request({ action: "save", id, revision: 2, draft }))).status).toBe(200);
+    expect(mock.update).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      $unset: { testedRevision: "", replyTo: "" },
+    }));
+  });
+
+  it("blocks unsupported delivery channels when a custom reply address is set", async () => {
+    mock.findById.mockReturnValue({ lean: async () => ({
+      ...defaultDraft, status: "draft", revision: 2, testedRevision: 2, replyTo: "events@cusec.net",
+    }) });
+    for (const channel of ["gmail", "broadcast"]) {
+      const response = await POST(request({ action: "queue", id, revision: 2, channel }));
+      expect(await response.json()).toEqual({ error: "reply-to-direct" });
+    }
+    expect(mock.update).not.toHaveBeenCalled();
+  });
+
   it("requires the current audience to match the reviewed recipients", async () => {
     const response = await POST(makeRequest(audienceDigest([])));
     expect(await response.json()).toEqual({ error: "audience-changed" });

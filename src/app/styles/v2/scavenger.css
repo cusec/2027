@@ -108,7 +108,9 @@
 
 .aero-dock__item:hover::before,
 .aero-dock__item:focus-visible::before {
-    opacity: 0.8;
+    border-radius: 16px;
+    background: rgba(9, 28, 45, 0.84);
+    opacity: 1;
 }
 
 /* where you are reads as depth rather than an outline */

@@ -5,7 +5,7 @@ import connectMongoDB from "@/lib/mongodb";
 import { logAdminAction } from "@/lib/adminAuditLogger";
 import { loadAudience } from "@/lib/delegateEmail/audience";
 import { audienceDigest, campaignDraft, countsForCampaign, type Campaign } from "@/lib/delegateEmail/campaigns";
-import { normalizeEmail, type DeliveryChannel } from "@/lib/delegateEmail/contracts";
+import { normalizeEmail, normalizeSingleEmail, type DeliveryChannel } from "@/lib/delegateEmail/contracts";
 import { deliveryAvailable, parseDraft, sendEmail, senderConfiguration, testDeliveryMode } from "@/lib/delegateEmail/message";
 import { broadcastAvailable, broadcastDraftIsSupported, broadcastLimit } from "@/lib/delegateEmail/broadcast";
 import { gmailExportAvailable, recipientCsv } from "@/lib/delegateEmail/campaignFiles";
@@ -17,11 +17,6 @@ const previewPageSize = 25;
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 const failure = (error: string, status = 400) => json({ error }, status);
-
-function testAddress(value: unknown) {
-  const email = normalizeEmail(value);
-  return /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(email) ? email : "";
-}
 
 async function admin() {
   const session = await auth0.getSession();
@@ -100,7 +95,7 @@ export async function POST(request: Request) {
       return json(counts);
     }
     if (body.action === "add-test-recipient" || body.action === "remove-test-recipient") {
-      const email = testAddress(body.email);
+      const email = normalizeSingleEmail(body.email);
       if (!email) return failure("invalid-test-address");
       if (body.action === "add-test-recipient") {
         await EmailTestRecipient.updateOne({ _id: email }, { $setOnInsert: { _id: email } }, { upsert: true });
@@ -122,7 +117,7 @@ export async function POST(request: Request) {
     }
     if (body.action === "preview" || body.action === "save") {
       // The preview validates filters independently so admins can start with the audience.
-      const draft = parseDraft(body.action === "preview" ? { ...body.draft, subject: "Preview", html: "<p>Preview</p>", plain: "Preview" } : body.draft);
+      const draft = parseDraft(body.action === "preview" ? { ...body.draft, replyTo: undefined, subject: "Preview", html: "<p>Preview</p>", plain: "Preview" } : body.draft);
       if (!draft) return failure("invalid-input");
       if (body.action === "preview") {
         const audience = await loadAudience(draft.filters, draft.purpose);
@@ -145,7 +140,7 @@ export async function POST(request: Request) {
       }
       if (!isValidObjectId(body.id) || !Number.isInteger(body.revision)) return failure("invalid-input");
       const saved = await EmailCampaign.updateOne({ _id: body.id, revision: body.revision, status: "draft" }, {
-        $set: draft, $inc: { revision: 1 }, $unset: { testedRevision: "" },
+        $set: draft, $inc: { revision: 1 }, $unset: { testedRevision: "", ...(!draft.replyTo && { replyTo: "" }) },
       });
       return saved.modifiedCount ? json({ id: body.id }) : failure("changed", 409);
     }
@@ -186,7 +181,7 @@ export async function POST(request: Request) {
     if (body.action === "test") {
       const mode = testDeliveryMode();
       if (mode === "disabled") return failure("test-disabled", 503);
-      const email = testAddress(body.email);
+      const email = normalizeSingleEmail(body.email);
       if (!email || !await EmailTestRecipient.exists({ _id: email })) return failure("test-inbox", 403);
       await sendEmail({ draft: campaignDraft(campaign), email, firstName: "Alex", idempotencyKey: randomUUID(), test: true });
       await logAdminAction({
@@ -199,6 +194,7 @@ export async function POST(request: Request) {
     }
     if (body.action === "queue") {
       const channel: DeliveryChannel | undefined = body.channel ?? "direct";
+      if (campaign.replyTo && channel !== "direct") return failure("reply-to-direct", 409);
       if (channel === "broadcast") {
         if (!broadcastAvailable()) return failure("broadcast-disabled", 503);
         if (!broadcastDraftIsSupported(campaign)) return failure("broadcast-draft", 409);
