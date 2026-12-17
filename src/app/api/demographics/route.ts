@@ -90,7 +90,6 @@ const many = (
   field: string,
   options: Option[],
   max?: number,
-  required = false,
 ): string[] => {
   const raw = answers[field] ?? [];
   if (!Array.isArray(raw)) throw new InvalidAnswer(field);
@@ -100,7 +99,6 @@ const many = (
   if (values.some((v) => !options.some((o) => o.value === v)))
     throw new InvalidAnswer(field);
   if (max !== undefined && values.length > max) throw new InvalidAnswer(field);
-  if (required && values.length === 0) throw new InvalidAnswer(field);
   return values;
 };
 
@@ -120,11 +118,10 @@ const manyWithOther = (
   field: string,
   options: Option[],
   max?: number,
-  required = false,
 ): Update => {
-  const values = many(answers, field, options, max, required);
+  const values = many(answers, field, options, max);
   const other = values.includes(OTHER)
-    ? text(answers, `${field}Other`, required)
+    ? text(answers, `${field}Other`)
     : "";
   return { [field]: values, [`${field}Other`]: other };
 };
@@ -135,8 +132,8 @@ function basics(answers: Answers): Update {
     lastName: text(answers, "lastName", true),
     primaryEmail: email(answers, "primaryEmail", true),
     secondaryEmail: email(answers, "secondaryEmail"),
-    ...oneWithOther(answers, "pronoun", PRONOUN_OPTIONS, true),
-    ...oneWithOther(answers, "attendeeType", ATTENDEE_TYPE_OPTIONS, true),
+    ...oneWithOther(answers, "pronoun", PRONOUN_OPTIONS),
+    ...oneWithOther(answers, "attendeeType", ATTENDEE_TYPE_OPTIONS),
   };
 }
 
@@ -187,12 +184,7 @@ function background(answers: Answers, attendeeType: string): Update {
       GRADUATION_OPTIONS,
       true,
     );
-    update.internships = one(
-      answers,
-      "internships",
-      INTERNSHIP_COUNT_OPTIONS,
-      true,
-    );
+    update.internships = one(answers, "internships", INTERNSHIP_COUNT_OPTIONS);
   }
 
   if (WORK_TYPES.includes(attendeeType)) {
@@ -212,13 +204,7 @@ function background(answers: Answers, attendeeType: string): Update {
 }
 
 function goals(answers: Answers): Update {
-  const opportunities = manyWithOther(
-    answers,
-    "opportunities",
-    OPPORTUNITY_OPTIONS,
-    undefined,
-    true,
-  );
+  const opportunities = manyWithOther(answers, "opportunities", OPPORTUNITY_OPTIONS);
   const picked = opportunities.opportunities as string[];
   const looking = !picked.includes(NOT_LOOKING);
   if (!looking && picked.length > 1) throw new InvalidAnswer("opportunities");
@@ -229,14 +215,12 @@ function goals(answers: Answers): Update {
       "attendReasons",
       ATTEND_REASON_OPTIONS,
       LIMITS.attendReasons,
-      true,
     ),
     ...manyWithOther(
       answers,
       "successMeasures",
       SUCCESS_OPTIONS,
       LIMITS.successMeasures,
-      true,
     ),
     ...opportunities,
     ...manyWithOther(
@@ -244,7 +228,6 @@ function goals(answers: Answers): Update {
       "techAreas",
       TECH_AREA_OPTIONS,
       LIMITS.techAreas,
-      true,
     ),
     workLocations: looking
       ? many(
@@ -252,22 +235,21 @@ function goals(answers: Answers): Update {
           "workLocations",
           WORK_LOCATION_OPTIONS,
           LIMITS.workLocations,
-          true,
         )
       : [],
     workArrangement: looking
-      ? one(answers, "workArrangement", WORK_ARRANGEMENT_OPTIONS, true)
+      ? one(answers, "workArrangement", WORK_ARRANGEMENT_OPTIONS)
       : "",
   };
 }
 
 function travel(answers: Answers): Update {
-  const delegation = one(answers, "delegation", YES_NO_UNSURE_OPTIONS, true);
+  const delegation = one(answers, "delegation", YES_NO_UNSURE_OPTIONS);
 
   let delegationSchool = "";
   let delegationOther = "";
   if (delegation === "yes") {
-    delegationSchool = text(answers, "delegationSchool", true);
+    delegationSchool = text(answers, "delegationSchool");
     const known =
       !delegationSchool ||
       delegationSchool === OTHER ||
@@ -275,27 +257,22 @@ function travel(answers: Answers): Update {
       DELEGATION_SCHOOLS.includes(delegationSchool);
     if (!known) throw new InvalidAnswer("delegationSchool");
     if (delegationSchool === OTHER)
-      delegationOther = text(answers, "delegationOther", true);
+      delegationOther = text(answers, "delegationOther");
   }
 
   return {
-    ...oneWithOther(answers, "transport", TRANSPORT_OPTIONS, true),
+    ...oneWithOther(answers, "transport", TRANSPORT_OPTIONS),
     delegation,
     delegationSchool,
     delegationOther,
-    connectWithSchool: one(
-      answers,
-      "connectWithSchool",
-      CONNECT_SCHOOL_OPTIONS,
-      true,
-    ),
-    travelFunding: one(answers, "travelFunding", YES_NO_UNSURE_OPTIONS, true),
-    accommodation: one(answers, "accommodation", YES_NO_UNSURE_OPTIONS, true),
+    connectWithSchool: one(answers, "connectWithSchool", CONNECT_SCHOOL_OPTIONS),
+    travelFunding: one(answers, "travelFunding", YES_NO_UNSURE_OPTIONS),
+    accommodation: one(answers, "accommodation", YES_NO_UNSURE_OPTIONS),
   };
 }
 
 function experience(answers: Answers): Update {
-  const attended = many(answers, "attended", ATTENDED_OPTIONS, undefined, true);
+  const attended = many(answers, "attended", ATTENDED_OPTIONS);
   if (attended.includes(FIRST_TIME) && attended.length > 1)
     throw new InvalidAnswer("attended");
 
@@ -308,15 +285,8 @@ function experience(answers: Answers): Update {
       "sessionFormats",
       SESSION_FORMAT_OPTIONS,
       LIMITS.sessionFormats,
-      true,
     ),
-    ...manyWithOther(
-      answers,
-      "communityInvolvement",
-      COMMUNITY_OPTIONS,
-      undefined,
-      true,
-    ),
+    ...manyWithOther(answers, "communityInvolvement", COMMUNITY_OPTIONS),
     communityProject: text(answers, "communityProject"),
   };
 }

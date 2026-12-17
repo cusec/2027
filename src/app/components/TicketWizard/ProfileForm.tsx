@@ -70,6 +70,7 @@ export default function ProfileForm({ initial, startIndex }: ProfileFormProps) {
   const asksStudies = STUDIES_TYPES.includes(type);
   const asksWork = WORK_TYPES.includes(type);
   const institution = findInstitution(answers.school);
+  const backgroundTitle = asksStudies ? "card-education" : asksWork ? "card-professional" : "card-travel";
 
   // Choosing a school pre-fills "travelling from" with that school's city. A
   // city the delegate chose themselves is never overwritten: only an empty
@@ -172,19 +173,17 @@ export default function ProfileForm({ initial, startIndex }: ProfileFormProps) {
             </Question>
           </div>
 
-          <Question label={t("q-pronoun")} labelId="pronoun-label" anchor="pronoun" required wide>
+          <Question label={t("q-pronoun")} labelId="pronoun-label" anchor="pronoun" wide>
             <ChoiceChips
               name="pronoun"
               labelId="pronoun-label"
               options={PRONOUN_OPTIONS}
               value={answers.pronoun}
-              required
               onChange={(v) => set("pronoun", v)}
             />
             <OtherInput
               id="pronounOther"
               show={answers.pronoun === OTHER}
-              required
               label={t("q-pronoun")}
               value={answers.pronounOther}
               onChange={(v) => set("pronounOther", v)}
@@ -195,7 +194,6 @@ export default function ProfileForm({ initial, startIndex }: ProfileFormProps) {
             label={t("q-attendee-type")}
             labelId="attendee-type-label"
             anchor="attendeeType"
-            required
             wide
           >
             <ChoiceChips
@@ -203,13 +201,11 @@ export default function ProfileForm({ initial, startIndex }: ProfileFormProps) {
               labelId="attendee-type-label"
               options={ATTENDEE_TYPE_OPTIONS}
               value={answers.attendeeType}
-              required
               onChange={(v) => set("attendeeType", v)}
             />
             <OtherInput
               id="attendeeTypeOther"
               show={answers.attendeeType === OTHER}
-              required
               label={t("q-attendee-type")}
               value={answers.attendeeTypeOther}
               onChange={(v) => set("attendeeTypeOther", v)}
@@ -219,7 +215,7 @@ export default function ProfileForm({ initial, startIndex }: ProfileFormProps) {
       )}
 
       {section === "background" && (
-        <WizardCard title={asksStudies ? t("card-education") : t("card-professional")}>
+        <WizardCard title={t(backgroundTitle)}>
           <div className="wizard-grid">
             {asksSchool && (
               <Question label={t("q-school")} htmlFor="school" required>
@@ -324,13 +320,12 @@ export default function ProfileForm({ initial, startIndex }: ProfileFormProps) {
                   />
                 </Question>
 
-                <Question label={t("q-internships")} labelId="internships-label" required>
+                <Question label={t("q-internships")} labelId="internships-label">
                   <SelectField
                     id="internships"
                     labelId="internships-label"
                     options={INTERNSHIP_COUNT_OPTIONS}
                     value={answers.internships}
-                    required
                     onChange={(v) => set("internships", v)}
                   />
                 </Question>

@@ -20,8 +20,8 @@ import { PUT } from "../../app/api/demographics/route";
 import { answersFrom } from "../../app/components/TicketWizard/profileAnswers";
 
 const sections = Object.fromEntries(["basics", "background", "goals", "travel", "experience", "links"].map(key => [key, new Date()]));
-const request = (answers: Record<string, unknown>) => new Request("http://localhost/api/demographics", {
-  method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ section: "links", answers }),
+const request = (answers: Record<string, unknown>, section = "links") => new Request("http://localhost/api/demographics", {
+  method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ section, answers }),
 });
 beforeEach(() => {
   vi.resetAllMocks();
@@ -29,6 +29,42 @@ beforeEach(() => {
   m.user.mockResolvedValue({ _id: "self-id", ticketWizard: { currentStep: "interests" }, save: m.save });
   m.profile.mockResolvedValue({ sponsorConsent: false, sections });
   m.update.mockResolvedValue({ sections });
+});
+
+describe("optional ticket wizard questions", () => {
+  it.each([
+    ["basics", { firstName: "Test", lastName: "Delegate", primaryEmail: "self@example.com" }, { pronoun: "", attendeeType: "" }],
+    ["goals", {}, { attendReasons: [], successMeasures: [], opportunities: [], techAreas: [], workLocations: [], workArrangement: "" }],
+    ["travel", {}, { transport: "", delegation: "", delegationSchool: "", connectWithSchool: "", travelFunding: "", accommodation: "" }],
+    ["travel", { delegation: "yes" }, { delegation: "yes", delegationSchool: "" }],
+    ["experience", { heardFrom: "friend", convincedBy: "speakers" }, { attended: [], sessionFormats: [], communityInvolvement: [] }],
+  ] as const)("saves %s with the optional answers omitted", async (section, answers, expected) => {
+    expect((await PUT(request(answers, section))).status).toBe(200);
+    expect(m.update.mock.calls[0][1].$set).toMatchObject({
+      ...expected, [`sections.${section}`]: expect.any(Date),
+    });
+  });
+
+  it.each(["", "student"])("accepts background without internships for career stage %j", async attendeeType => {
+    m.profile.mockResolvedValue({ sections, attendeeType });
+    const location = { travelCountry: "CA", travelRegion: "QC", travelCity: "Montréal", postalCode: "H3A 0G4" };
+    const studies = { school: "other", schoolOther: "Test university", fieldOfStudy: "software-engineering",
+      credential: "bachelors", studyLevel: "year-4", expectedGraduation: "fall-2028" };
+    expect((await PUT(request({ ...location, ...(attendeeType ? studies : {}) }, "background"))).status).toBe(200);
+    expect(m.update.mock.calls[0][1].$set).toMatchObject({ ...location, internships: "" });
+  });
+
+  it.each([
+    ["experience", { convincedBy: "speakers" }, "heardFrom"],
+    ["experience", { heardFrom: "friend" }, "convincedBy"],
+    ["travel", { delegation: "yes", delegationSchool: "unknown-school" }, "delegationSchool"],
+    ["goals", { workArrangement: "unknown-arrangement" }, "workArrangement"],
+  ] as const)("still validates %s answer %#", async (section, answers, field) => {
+    const response = await PUT(request(answers, section));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "invalid-answer", field });
+    expect(m.update).not.toHaveBeenCalled();
+  });
 });
 
 describe("registration resume-roast consent", () => {

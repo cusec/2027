@@ -95,33 +95,11 @@ function withOther(a: ProfileAnswers, key: Key, otherKey: Key): Key[] {
 }
 
 function requiredFields(section: SectionId, a: ProfileAnswers): Key[] {
-  switch (section) {
-    case "goals":
-      return [
-        ...withOther(a, "attendReasons", "attendReasonsOther"),
-        ...withOther(a, "successMeasures", "successMeasuresOther"),
-        ...withOther(a, "opportunities", "opportunitiesOther"),
-        ...withOther(a, "techAreas", "techAreasOther"),
-        ...(a.opportunities.includes(NOT_LOOKING) ? [] : keys("workLocations", "workArrangement")),
-      ];
-    case "travel":
-      return [
-        ...withOther(a, "transport", "transportOther"),
-        ...keys("delegation"),
-        ...(a.delegation === "yes" ? withOther(a, "delegationSchool", "delegationOther") : []),
-        ...keys("connectWithSchool", "travelFunding", "accommodation"),
-      ];
-    case "experience":
-      return [
-        ...withOther(a, "heardFrom", "heardFromOther"),
-        ...withOther(a, "convincedBy", "convincedByOther"),
-        ...keys("attended"),
-        ...withOther(a, "sessionFormats", "sessionFormatsOther"),
-        ...withOther(a, "communityInvolvement", "communityInvolvementOther"),
-      ];
-    default:
-      return [];
-  }
+  if (section !== "experience") return [];
+  return [
+    ...withOther(a, "heardFrom", "heardFromOther"),
+    ...withOther(a, "convincedBy", "convincedByOther"),
+  ];
 }
 
 interface InterestsFormProps {
@@ -241,7 +219,6 @@ export default function InterestsForm({ initial, startIndex, initialResume }: In
               label={t("q-attend-reasons")}
               labelId="attend-reasons-label"
               anchor="attendReasons"
-              required
               wide
             >
               <MultiChips
@@ -264,7 +241,6 @@ export default function InterestsForm({ initial, startIndex, initialResume }: In
               label={t("q-success")}
               labelId="success-label"
               anchor="successMeasures"
-              required
               wide
             >
               <MultiChips
@@ -289,7 +265,6 @@ export default function InterestsForm({ initial, startIndex, initialResume }: In
               label={t("q-opportunities")}
               labelId="opportunities-label"
               anchor="opportunities"
-              required
               wide
             >
               <MultiChips
@@ -313,7 +288,7 @@ export default function InterestsForm({ initial, startIndex, initialResume }: In
               />
             </Question>
 
-            <Question label={t("q-tech-areas")} labelId="tech-areas-label" required wide>
+            <Question label={t("q-tech-areas")} labelId="tech-areas-label" wide>
               <MultiSelect
                 id="techAreas"
                 labelId="tech-areas-label"
@@ -337,7 +312,6 @@ export default function InterestsForm({ initial, startIndex, initialResume }: In
                 <Question
                   label={t("q-work-locations")}
                   labelId="work-locations-label"
-                  required
                   wide
                 >
                   <MultiSelect
@@ -354,7 +328,6 @@ export default function InterestsForm({ initial, startIndex, initialResume }: In
                 <Question
                   label={t("q-work-arrangement")}
                   labelId="work-arrangement-label"
-                  required
                   wide
                 >
                   <SelectField
@@ -380,7 +353,7 @@ export default function InterestsForm({ initial, startIndex, initialResume }: In
           />
 
           <WizardCard title={t("card-travel")} icon={<TrainFront />}>
-            <Question label={t("q-transport")} labelId="transport-label" required wide>
+            <Question label={t("q-transport")} labelId="transport-label" wide>
               <SelectField
                 id="transport"
                 labelId="transport-label"
@@ -401,7 +374,6 @@ export default function InterestsForm({ initial, startIndex, initialResume }: In
               label={t("q-delegation")}
               labelId="delegation-label"
               anchor="delegation"
-              required
               wide
             >
               <ChoiceChips
@@ -414,7 +386,7 @@ export default function InterestsForm({ initial, startIndex, initialResume }: In
             </Question>
 
             {answers.delegation === "yes" && (
-              <Question label={t("q-delegation-school")} htmlFor="delegationSchool" required wide>
+              <Question label={t("q-delegation-school")} htmlFor="delegationSchool" wide>
                 <Combobox
                   id="delegationSchool"
                   options={delegationOptions}
@@ -436,7 +408,6 @@ export default function InterestsForm({ initial, startIndex, initialResume }: In
               label={t("q-connect-school")}
               labelId="connect-label"
               anchor="connectWithSchool"
-              required
               wide
             >
               <ChoiceChips
@@ -452,7 +423,6 @@ export default function InterestsForm({ initial, startIndex, initialResume }: In
               label={t("q-travel-funding")}
               labelId="funding-label"
               anchor="travelFunding"
-              required
               wide
             >
               <ChoiceChips
@@ -468,7 +438,6 @@ export default function InterestsForm({ initial, startIndex, initialResume }: In
               label={t("q-accommodation")}
               labelId="accommodation-label"
               anchor="accommodation"
-              required
               wide
             >
               <ChoiceChips
@@ -530,7 +499,6 @@ export default function InterestsForm({ initial, startIndex, initialResume }: In
               label={t("q-attended")}
               labelId="attended-label"
               anchor="attended"
-              required
               wide
             >
               <MultiChips
@@ -546,7 +514,6 @@ export default function InterestsForm({ initial, startIndex, initialResume }: In
               label={t("q-session-formats")}
               labelId="formats-label"
               anchor="sessionFormats"
-              required
               wide
             >
               <MultiChips
@@ -569,7 +536,6 @@ export default function InterestsForm({ initial, startIndex, initialResume }: In
               label={t("q-community")}
               labelId="community-label"
               anchor="communityInvolvement"
-              required
               wide
             >
               <MultiChips
