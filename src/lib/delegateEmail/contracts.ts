@@ -1,4 +1,5 @@
 export type DeliveryChannel = "direct" | "broadcast" | "gmail";
+export const broadcastLimit = 1000;
 
 export type TicketFilter = "all" | "confirmed" | "prospective";
 export type Purpose = "promotion" | "logistics";

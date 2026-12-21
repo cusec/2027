@@ -1,0 +1,37 @@
+{
+  "sprout": {
+    "name": "Dozy Bear",
+    "imagePath": "/characters/cubear-sleep.png",
+    "sourceName": "Cubear - Sleep.png",
+    "sourceUrl": "https://drive.google.com/file/d/1uzq-ypRhRKyEB1F0lAQm60JBzf9GKOm_/view?usp=drivesdk",
+    "driveFileId": "1uzq-ypRhRKyEB1F0lAQm60JBzf9GKOm_"
+  },
+  "circuit": {
+    "name": "Circuit Bear",
+    "imagePath": "/characters/cubear-laptop.png",
+    "sourceName": "Cubear - Laptop.png",
+    "sourceUrl": "https://drive.google.com/file/d/19sMrxKGjh_n-BsNgRzesN9WbQr46wUA8/view?usp=drivesdk",
+    "driveFileId": "19sMrxKGjh_n-BsNgRzesN9WbQr46wUA8"
+  },
+  "wayfinder": {
+    "name": "Wayfinder Bear",
+    "imagePath": "/characters/cubear-book.png",
+    "sourceName": "Cubear - Book.png",
+    "sourceUrl": "https://drive.google.com/file/d/1Y8aFD72-Vncefhfiy4TLONh70oRPHOWG/view?usp=drivesdk",
+    "driveFileId": "1Y8aFD72-Vncefhfiy4TLONh70oRPHOWG"
+  },
+  "keepsake": {
+    "name": "Keepsake Bear",
+    "imagePath": "/characters/cubear-happy.png",
+    "sourceName": "Cubear - Happy.png",
+    "sourceUrl": "https://drive.google.com/file/d/1P5IHnQEnPNewDp2nt7dig_o5mW4g2RCJ/view?usp=drivesdk",
+    "driveFileId": "1P5IHnQEnPNewDp2nt7dig_o5mW4g2RCJ"
+  },
+  "swagstack": {
+    "name": "Swagstack Bear",
+    "imagePath": "/characters/cubear-wink.png",
+    "sourceName": "Cubear - Wink.png",
+    "sourceUrl": "https://drive.google.com/file/d/1lOzYDnJOA-nsz0v7MO7kNXUQTxHagFet/view?usp=drivesdk",
+    "driveFileId": "1lOzYDnJOA-nsz0v7MO7kNXUQTxHagFet"
+  }
+}

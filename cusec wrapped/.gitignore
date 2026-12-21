@@ -1,0 +1,12 @@
+# Dependencies and local output are recreated from the source.
+**/node_modules/
+**/.preview-logs/
+**/*.tsbuildinfo
+
+# Never commit account keys, local settings or database examples.
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example

@@ -207,6 +207,13 @@
             "translation-hint": "Les champs français vides utilisent le texte anglais."
         },
         "delegateEmail": {
+            "wrappedTitle": "Envoi CUSEC Wrapped",
+            "wrappedDescription": "Téléchargez la liste de destinataires à jour et le message proposé pour un segment dédié dans Resend.",
+            "wrappedContacts": "Destinataires CSV",
+            "wrappedHtml": "Courriel HTML",
+            "wrappedPlain": "Courriel en texte brut",
+            "wrappedSubject": "Objet",
+            "wrappedSummary": "Nombre de destinataires",
             "replyTo": "Adresse de réponse (facultative)",
             "replyToHelp": "Utilisez l’envoi de courriels individuels pour choisir une adresse de réponse. Laissez ce champ vide pour utiliser l’adresse par défaut.",
             "replyToReview": "Les réponses seront envoyées à {email}.",

@@ -207,6 +207,13 @@
             "translation-hint": "Blank French fields use the English text."
         },
         "delegateEmail": {
+            "wrappedTitle": "CUSEC Wrapped Broadcast",
+            "wrappedDescription": "Download a fresh audience and the proposed message for a dedicated Resend Broadcast segment.",
+            "wrappedContacts": "Contacts CSV",
+            "wrappedHtml": "Email HTML",
+            "wrappedPlain": "Plain-text email",
+            "wrappedSubject": "Subject line",
+            "wrappedSummary": "Audience counts",
             "replyTo": "Reply-to email (optional)",
             "replyToHelp": "Use Individual email delivery for a custom reply address. Leave this blank to use the default address.",
             "replyToReview": "Replies go to {email}.",

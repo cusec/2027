@@ -2,7 +2,7 @@ import { normalizeEmail, type Draft } from "./contracts";
 import { escapeHtml, fakeEnabled, senderConfiguration } from "./message";
 import { recipientCsv, type Recipient } from "./campaignFiles";
 
-export const broadcastLimit = 1000;
+export { broadcastLimit } from "./contracts";
 
 function configuration() {
   const key = process.env.DELEGATE_EMAIL_BROADCAST_API_KEY?.trim();

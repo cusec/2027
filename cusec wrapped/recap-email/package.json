@@ -1,0 +1,35 @@
+{
+  "name": "cusec-recap-email",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "email:export": "node --import tsx scripts/export-email.tsx",
+    "email:validate": "node --import tsx scripts/validate-signups.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test \"tests/*.test.tsx\" \"tests/*.test.ts\" google-app-script/tests/email.test.cjs",
+    "email:broadcast": "node --env-file-if-exists=../../.env.local --import tsx scripts/export-broadcast.ts",
+    "email:design-review": "node --import tsx scripts/export-design-review.ts"
+  },
+  "overrides": {
+    "@react-email/components": {
+      "@react-email/render": "$@react-email/render"
+    }
+  },
+  "dependencies": {
+    "@react-email/components": "1.0.12",
+    "@react-email/render": "2.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
+  }
+}
