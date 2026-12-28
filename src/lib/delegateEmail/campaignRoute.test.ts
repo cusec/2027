@@ -89,13 +89,10 @@ describe("delegate campaign confirmation", () => {
     expect(mock.update).not.toHaveBeenCalled();
   });
 
-  it("requires consent confirmation and inserts contacts without updating existing records", async () => {
+  it("imports contacts without a consent confirmation field and preserves existing records", async () => {
     const body = { action: "import-newsletter", contacts: "A@example.test\na@example.test\nb@example.test\ninvalid" };
-    expect((await POST(request(body))).status).toBe(400);
-    expect(mock.importContacts).not.toHaveBeenCalled();
-
     mock.importContacts.mockResolvedValue({ upsertedCount: 1, matchedCount: 1 });
-    const response = await POST(request({ ...body, consentConfirmed: true }));
+    const response = await POST(request(body));
     expect(await response.json()).toEqual({ added: 1, skipped: 2, invalid: 1 });
     expect(mock.importContacts).toHaveBeenCalledWith(["a@example.test", "b@example.test"].map(email => ({
       updateOne: {

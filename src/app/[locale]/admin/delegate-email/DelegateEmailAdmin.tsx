@@ -27,7 +27,7 @@ interface Preview {
   pages: number;
   sendable: number;
   matched: number;
-  reasons: { unknownTicket: number; noConsent: number; suppressed: number };
+  reasons: { unknownTicket: number; suppressed: number };
   accounts: number;
   confirmedAccounts: number;
 }
@@ -79,7 +79,6 @@ export default function DelegateEmailAdmin() {
   const [testEmail, setTestEmail] = useState("");
   const [suppress, setSuppress] = useState("");
   const [newsletterContacts, setNewsletterContacts] = useState("");
-  const [newsletterConsent, setNewsletterConsent] = useState(false);
   const [newsletterResult, setNewsletterResult] = useState<NewsletterImportResult | null>(null);
   const newsletterFile = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -261,7 +260,6 @@ export default function DelegateEmailAdmin() {
               if (!file) return;
               void run(async () => {
                 setNewsletterResult(null);
-                setNewsletterConsent(false);
                 setNewsletterContacts("");
                 if (file.size > newsletterImportMaxLength) {
                   event.target.value = "";
@@ -272,20 +270,17 @@ export default function DelegateEmailAdmin() {
             }} /></label>
             <label>{t("newsletterAddresses")} <textarea rows={4} maxLength={newsletterImportMaxLength} value={newsletterContacts} onChange={event => {
               setNewsletterContacts(event.target.value);
-              setNewsletterConsent(false);
               setNewsletterResult(null);
               if (newsletterFile.current) newsletterFile.current.value = "";
             }} /></label>
           </div>
           <div className="v2-email__actions">
-            <label><input type="checkbox" checked={newsletterConsent} onChange={event => setNewsletterConsent(event.target.checked)} /> {t("newsletterConsent")}</label>
-            <button type="button" disabled={!newsletterConsent || !newsletterContacts.trim()} onClick={() => {
+            <button type="button" disabled={!newsletterContacts.trim()} onClick={() => {
               void run(async () => {
                 clearReview();
-                const result = await api<NewsletterImportResult>({ action: "import-newsletter", contacts: newsletterContacts, consentConfirmed: newsletterConsent });
+                const result = await api<NewsletterImportResult>({ action: "import-newsletter", contacts: newsletterContacts });
                 setNewsletterResult(result);
                 setNewsletterContacts("");
-                setNewsletterConsent(false);
                 if (newsletterFile.current) newsletterFile.current.value = "";
               });
             }}>{t("newsletterImport")}</button>

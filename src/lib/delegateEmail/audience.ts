@@ -79,7 +79,7 @@ export function buildAudience(input: {
   const attachedTickets = new Set<string>();
   const ticketFilter = purpose === "logistics" ? "confirmed" : filters.ticket;
   const prefByEmail = new Map(preferences.map(pref => [pref._id, pref]));
-  const canPromote = (email: string) => {
+  const hasPromotionSubscription = (email: string) => {
     const pref = prefByEmail.get(email);
     return !pref?.optOutAt && !pref?.blockedAt && (pref?.subscribed || signups.has(email));
   };
@@ -88,8 +88,7 @@ export function buildAudience(input: {
   const seen = new Set<string>();
   const matchedEmails = new Set<string>();
   const eligibleAddresses = new Set<string>();
-  const withoutConsent = new Set<string>();
-  const reasons = { unknownTicket: 0, noConsent: 0, suppressed: 0 };
+  const reasons = { unknownTicket: 0, suppressed: 0 };
   let matched = 0;
   let activeAccounts = 0;
   let confirmedAccounts = 0;
@@ -118,11 +117,6 @@ export function buildAudience(input: {
       reasons.suppressed++;
       return;
     }
-    if (purpose === "promotion" && !pref?.subscribed && !signups.has(email)) {
-      reasons.noConsent++;
-      withoutConsent.add(email);
-      return;
-    }
     recipients.push({ email, firstName });
     for (const address of [email, ...aliases]) eligibleAddresses.add(address);
   }
@@ -142,7 +136,7 @@ export function buildAudience(input: {
     const accountPreference = prefByEmail.get(email);
     let address = email;
     if (purchaseEmail && (purpose === "logistics" || (
-      !canPromote(email) && !accountPreference?.optOutAt && !accountPreference?.blockedAt && canPromote(purchaseEmail)
+      !hasPromotionSubscription(email) && !accountPreference?.optOutAt && !accountPreference?.blockedAt && hasPromotionSubscription(purchaseEmail)
     ))) {
       address = purchaseEmail;
     }
@@ -167,7 +161,6 @@ export function buildAudience(input: {
         if (!alreadyMatched) reasons.suppressed++;
         continue;
       }
-      if (withoutConsent.has(email)) reasons.noConsent--;
       recipients.push({ email, firstName: "" });
     }
   }

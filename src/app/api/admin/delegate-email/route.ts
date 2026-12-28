@@ -74,7 +74,6 @@ export async function POST(request: Request) {
 
   try {
     if (body.action === "import-newsletter") {
-      if (body.consentConfirmed !== true) return failure("newsletter-consent");
       const imported = parseNewsletterImport(body.contacts);
       if (!imported) return failure("newsletter-import-limit");
       const { emails, invalid, duplicates } = imported;

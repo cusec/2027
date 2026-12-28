@@ -59,7 +59,7 @@ describe("delegate audience", () => {
     expect(result.reasons.suppressed).toBe(2);
   });
 
-  it("uses an imported subscription for the combined audience and counts it once", () => {
+  it("counts an account address once when it also appears in the newsletter list", () => {
     const result = audience({
       filters: { ...defaultDraft.filters, source: "both" },
       accounts: [accounts[2]], preferences: [], signups: new Map(), registeredTickets: [],
@@ -67,7 +67,6 @@ describe("delegate audience", () => {
     });
     expect(result.recipients).toEqual([{ email: "lead@example.test", firstName: "" }]);
     expect(result.matched).toBe(1);
-    expect(result.reasons.noConsent).toBe(0);
   });
 
   it("supports newsletter-only promotions and keeps imported contacts out of logistics", () => {
@@ -87,8 +86,10 @@ describe("delegate audience", () => {
     expect(institutionMatchesProvince("unknown-school", "")).toBe(true);
   });
 
-  it("excludes a group guest, the buyer, and a historical opt-out from a promo reminder", () => {
-    const result = audience();
+  it("includes a matching account without an opt-in and excludes confirmed tickets and opt-outs", () => {
+    const result = audience({
+      preferences: [{ _id: "optout@example.test", optOutAt: now }],
+    });
     expect(result.recipients.map(row => row.email)).toEqual(["lead@example.test"]);
     expect(result.reasons.unknownTicket).toBe(0);
     expect(result.reasons.suppressed).toBe(1);
@@ -104,14 +105,14 @@ describe("delegate audience", () => {
     expect(result.confirmedAccounts).toBe(2);
   });
 
-  it("includes a stored purchase without an account for unfiltered logistics only", () => {
+  it("includes a stored purchase without an account in matching logistics and promotions", () => {
     const input = { accounts: [], profiles: [], registeredTickets: [registeredTickets[1]], purpose: "logistics" as const };
     expect(audience({ ...input, filters: defaultDraft.filters }).recipients)
       .toEqual([{ email: "buyer@example.test", firstName: "Taylor" }]);
     expect(audience({ ...input, filters: { ...defaultDraft.filters, schools: ["carleton"] } }).recipients).toEqual([]);
     expect(audience({
       ...input, preferences: [], purpose: "promotion", filters: { ...defaultDraft.filters, ticket: "confirmed" },
-    }).reasons.noConsent).toBe(1);
+    }).recipients).toEqual([{ email: "buyer@example.test", firstName: "Taylor" }]);
   });
 
   it("withholds accounts with unresolved purchase aliases from no-ticket campaigns", () => {
@@ -145,11 +146,10 @@ describe("delegate audience", () => {
     }).recipients).toEqual([]);
   });
 
-  it("separates resume uploads from Resume Roast opt-in and skips promos without consent", () => {
+  it("separates resume uploads from Resume Roast opt-in", () => {
     const filters = { ...defaultDraft.filters, ticket: "confirmed" as const, resume: true };
     expect(audience({ filters }).recipients.map(row => row.email)).toEqual(["guest@example.test"]);
     expect(audience({ filters: { ...filters, resumeRoast: true } }).recipients).toEqual([]);
-    expect(audience({ filters, preferences: [] }).reasons.noConsent).toBe(1);
   });
 
   it("uses a currently verified alternate address for logistics and applies hard blocks", () => {
