@@ -2,13 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import TicketCard, { type Audience } from "./TicketCard";
+import TicketCard, { type PassType } from "./TicketCard";
 import type { TicketType, TicketWidgetConfig } from "@/lib/ticketTailor";
 
-const AUDIENCES: Audience[] = ["student", "professional"];
+const PASS_TYPES: PassType[] = ["student", "professional", "one-day"];
 
-const audienceOf = (name: string): Audience =>
-  /professional|professionnel/i.test(name) ? "professional" : "student";
+function passTypeOf(name: string): PassType {
+  if (/^one day ticket$/i.test(name.trim())) return "one-day";
+  return /professional|professionnel/i.test(name) ? "professional" : "student";
+}
 
 const isVip = (name: string) => /\bvip\b/i.test(name);
 
@@ -30,18 +32,18 @@ export default function TicketsSection({
 
   const groups = useMemo(
     () =>
-      AUDIENCES.flatMap((audience) => {
-        const mine = tickets.filter((ticket) => audienceOf(ticket.name) === audience);
+      PASS_TYPES.flatMap((passType) => {
+        const mine = tickets.filter((ticket) => passTypeOf(ticket.name) === passType);
         const base = mine.find((ticket) => !isVip(ticket.name));
         const vip = mine.find((ticket) => isVip(ticket.name)) ?? null;
-        if (base) return [{ audience, base, vip }];
-        return vip ? [{ audience, base: vip, vip: null }] : [];
+        if (base) return [{ passType, base, vip }];
+        return vip ? [{ passType, base: vip, vip: null }] : [];
       }),
     [tickets]
   );
 
-  const [audience, setAudience] = useState<Audience>(groups[0]?.audience ?? "student");
-  const group = groups.find((g) => g.audience === audience) ?? groups[0];
+  const [passType, setPassType] = useState<PassType>(groups[0]?.passType ?? "student");
+  const group = groups.find((g) => g.passType === passType) ?? groups[0];
   if (!group) return null;
 
   const owns = (ticket: TicketType | null) =>
@@ -55,13 +57,13 @@ export default function TicketsSection({
         <div className="ticket-toggle" role="group" aria-label={t("toggle-label")}>
           {groups.map((g) => (
             <button
-              key={g.audience}
+              key={g.passType}
               type="button"
-              className={`ticket-toggle__option${g.audience === group.audience ? " is-on" : ""}`}
-              aria-pressed={g.audience === group.audience}
-              onClick={() => setAudience(g.audience)}
+              className={`ticket-toggle__option${g.passType === group.passType ? " is-on" : ""}`}
+              aria-pressed={g.passType === group.passType}
+              onClick={() => setPassType(g.passType)}
             >
-              {t(`toggle-${g.audience}`)}
+              {t(`toggle-${g.passType}`)}
             </button>
           ))}
         </div>
@@ -72,7 +74,7 @@ export default function TicketsSection({
           key={group.base.id}
           ticket={group.base}
           vip={group.vip}
-          audience={group.audience}
+          passType={group.passType}
           checkoutConfigured={checkoutConfigured}
           purchased={owns(group.base) || owns(group.vip)}
           onBuy={onBuy}

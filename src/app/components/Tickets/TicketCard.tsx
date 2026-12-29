@@ -6,12 +6,12 @@ import VipChip from "./VipChip";
 
 const PERKS = 4;
 
-export type Audience = "student" | "professional";
+export type PassType = "student" | "professional" | "one-day";
 
 interface TicketCardProps {
   ticket: TicketType;
   vip: TicketType | null;
-  audience: Audience;
+  passType: PassType;
   checkoutConfigured: boolean;
   purchased?: boolean;
   onBuy?: (ticket: TicketType) => void;
@@ -23,14 +23,14 @@ interface TicketCardProps {
  * markup and classes, so the two stay 1:1 - restyle `.v2-pass` in passes.css,
  * not this component.
  *
- * The VIP chip always shows, as it does on the landing page. When the VIP
+ * The VIP chip shows on full conference passes. When the VIP
  * ticket type is visible in Ticket Tailor its real price difference is used;
  * while it is hidden there, the chip falls back to the landing page's copy.
  */
 export default function TicketCard({
   ticket,
   vip,
-  audience,
+  passType,
   checkoutConfigured,
   purchased = false,
   onBuy,
@@ -38,6 +38,7 @@ export default function TicketCard({
   const t = useTranslations("TicketsPage");
   const passes = useTranslations("V2.passes");
   const locale = useLocale();
+  const oneDay = passType === "one-day";
 
   const list = (prefix: string) =>
     Array.from({ length: PERKS }, (_, i) => passes(`${prefix}-${i + 1}`));
@@ -74,21 +75,23 @@ export default function TicketCard({
 
   return (
     <article className={`v2-pass${purchased ? " is-purchased" : ""}`}>
-      <h2 className="v2-pass__name v2-pixel">{ticket.name}</h2>
+      <h2 className="v2-pass__name v2-pixel">{oneDay ? passes("one-day-name") : ticket.name}</h2>
 
       <div className="v2-pass__price">
         <span className="v2-pass__amount v2-pixel">{money(ticket.priceCents)}</span>
-        <span className="v2-pass__unit">{passes(`${audience}-unit`)}</span>
-        <VipChip
-          className="v2-pass__vip"
-          label={vipLabel}
-          heading={passes("vip-heading")}
-          perks={list("vip-perk")}
-        />
+        <span className="v2-pass__unit">{passes(`${passType}-unit`)}</span>
+        {!oneDay && (
+          <VipChip
+            className="v2-pass__vip"
+            label={vipLabel}
+            heading={passes("vip-heading")}
+            perks={list("vip-perk")}
+          />
+        )}
       </div>
 
       <ul className="v2-pass__perks">
-        {list("perk").map((perk) => (
+        {(oneDay ? [passes("one-day-perk")] : list("perk")).map((perk) => (
           <li key={perk}>
             <i aria-hidden="true" />
             {perk}

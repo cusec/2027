@@ -199,7 +199,7 @@
     width: 100%;
 }
 
-/* Student / Professional switch, shared by the landing page and /tickets. */
+/* Pass type switch, shared by the landing page and /tickets. */
 .ticket-toggle {
     display: inline-flex;
     gap: 4px;
@@ -224,6 +224,14 @@
     letter-spacing: 0.06em;
     cursor: var(--cursor-hand);
     transition: background 160ms ease, box-shadow 160ms ease;
+}
+
+@media (max-width: 480px) {
+    .ticket-toggle__option {
+        min-width: 0;
+        padding-inline: clamp(8px, 2vw, 12px);
+        letter-spacing: 0;
+    }
 }
 
 .ticket-toggle__option:hover {

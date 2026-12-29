@@ -6,12 +6,13 @@ import { Link } from "@/i18n/navigation";
 import { analyticsAttributes } from "@/lib/analytics/events";
 import VipChip from "@/app/components/Tickets/VipChip";
 
-const AUDIENCES = ["student", "professional"] as const;
+const PASS_TYPES = ["student", "professional", "one-day"] as const;
 const PERKS = 4;
 
 export default function V2Passes() {
 	const t = useTranslations("V2.passes");
-	const [audience, setAudience] = useState<(typeof AUDIENCES)[number]>("student");
+	const [passType, setPassType] = useState<(typeof PASS_TYPES)[number]>("student");
+	const oneDay = passType === "one-day";
 
 	const list = (prefix: string) =>
 		Array.from({ length: PERKS }, (_, i) => t(`${prefix}-${i + 1}`));
@@ -25,13 +26,13 @@ export default function V2Passes() {
 
 				<div className="v2-passes__switch">
 					<div className="ticket-toggle" role="group" aria-label={t("toggle-label")}>
-						{AUDIENCES.map((option) => (
+						{PASS_TYPES.map((option) => (
 							<button
 								key={option}
 								type="button"
-								className={`ticket-toggle__option${option === audience ? " is-on" : ""}`}
-								aria-pressed={option === audience}
-								onClick={() => setAudience(option)}
+								className={`ticket-toggle__option${option === passType ? " is-on" : ""}`}
+								aria-pressed={option === passType}
+								onClick={() => setPassType(option)}
 							>
 								{t(`toggle-${option}`)}
 							</button>
@@ -41,21 +42,23 @@ export default function V2Passes() {
 
 				<div className="v2-passes__grid">
 					<article className="v2-pass">
-						<h3 className="v2-pass__name v2-pixel">{t(`${audience}-name`)}</h3>
+						<h3 className="v2-pass__name v2-pixel">{t(`${passType}-name`)}</h3>
 
 						<div className="v2-pass__price">
-							<span className="v2-pass__amount v2-pixel">{t(`${audience}-price`)}</span>
-							<span className="v2-pass__unit">{t(`${audience}-unit`)}</span>
-							<VipChip
-								className="v2-pass__vip"
-								label={t("vip-chip")}
-								heading={t("vip-heading")}
-								perks={list("vip-perk")}
-							/>
+							<span className="v2-pass__amount v2-pixel">{t(`${passType}-price`)}</span>
+							<span className="v2-pass__unit">{t(`${passType}-unit`)}</span>
+							{!oneDay && (
+								<VipChip
+									className="v2-pass__vip"
+									label={t("vip-chip")}
+									heading={t("vip-heading")}
+									perks={list("vip-perk")}
+								/>
+							)}
 						</div>
 
 						<ul className="v2-pass__perks">
-							{list("perk").map((perk) => (
+							{(oneDay ? [t("one-day-perk")] : list("perk")).map((perk) => (
 								<li key={perk}>
 									<i aria-hidden="true" />
 									{perk}
