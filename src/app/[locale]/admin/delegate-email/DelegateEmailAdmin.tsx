@@ -191,8 +191,9 @@ export default function DelegateEmailAdmin() {
           <label>{t("subject")} <input maxLength={200} value={draft.subject} disabled={busy} onChange={event => updateDraft({ subject: event.target.value })} /></label>
         </div>
         <p>{t("variables")}</p>
+        <p id="delegate-email-image-help">{t("imageHelp")}</p>
         <div className="v2-email__fields">
-          <label>{t("html")} <textarea rows={9} maxLength={100000} value={draft.html} disabled={busy} onChange={event => updateDraft({ html: event.target.value })} /></label>
+          <label>{t("html")} <textarea rows={9} maxLength={100000} aria-describedby="delegate-email-image-help" value={draft.html} disabled={busy} onChange={event => updateDraft({ html: event.target.value })} /></label>
           <label>{t("plain")} <textarea rows={9} maxLength={40000} value={draft.plain} disabled={busy} onChange={event => updateDraft({ plain: event.target.value })} /></label>
         </div>
         <div className="v2-email__actions">
@@ -206,7 +207,7 @@ export default function DelegateEmailAdmin() {
           title={t("showPreview")}
           sandbox=""
           referrerPolicy="no-referrer"
-          srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">${draft.html.replaceAll("{{greeting}}", "Hi Alex,").replaceAll("{{firstName}}", "Alex")}`}
+          srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer">${draft.html.replaceAll("{{greeting}}", "Hi Alex,").replaceAll("{{firstName}}", "Alex")}`}
         />}
       </section>
 
