@@ -386,7 +386,10 @@
                 "eligibility-changed": "Admissibilité modifiée",
                 "retry-window-expired": "Délai de nouvelle tentative expiré",
                 "provider-rejected": "Refusé par le fournisseur",
-                "provider-unconfirmed": "Réponse du fournisseur non confirmée"
+                "provider-unconfirmed": "Réponse du fournisseur non confirmée",
+                "rate_limit_exceeded": "Limite de requêtes API de Resend",
+                "daily_quota_exceeded": "Quota quotidien de courriels de Resend",
+                "monthly_quota_exceeded": "Quota mensuel de courriels de Resend"
             },
             "preferences": {
                 "title": "Nouvelles de CUSEC par courriel",

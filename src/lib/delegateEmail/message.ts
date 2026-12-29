@@ -113,8 +113,10 @@ async function inlineAttachments(html: string, origin: string) {
   return result;
 }
 
+type ProviderLimit = "rate_limit_exceeded" | "daily_quota_exceeded" | "monthly_quota_exceeded";
+
 export class ProviderError extends Error {
-  constructor(readonly status: number, readonly retryAfterMs = 0) {
+  constructor(readonly status: number, readonly retryAfterMs = 0, readonly limit?: ProviderLimit) {
     super(`Email provider returned ${status}`);
   }
 }
@@ -160,7 +162,15 @@ export async function sendEmail(input: {
   if (!response.ok) {
     const header = response.headers.get("retry-after") ?? "";
     const retryAfter = /^\d+$/.test(header) ? Number(header) * 1000 : Date.parse(header) - Date.now();
-    throw new ProviderError(response.status, Number.isFinite(retryAfter) ? Math.max(0, retryAfter) : 0);
+    const reset = response.headers.get("ratelimit-reset") ?? "";
+    const rateReset = response.status === 429 && /^\d+$/.test(reset) ? Number(reset) * 1000 : 0;
+    const delay = Math.max(0, Number.isFinite(retryAfter) ? retryAfter : 0, Number.isFinite(rateReset) ? rateReset : 0);
+    const failure = response.status === 429 ? await response.json().catch(() => null) : null;
+    const name: unknown = failure?.name;
+    const limit = name === "rate_limit_exceeded" || name === "daily_quota_exceeded" || name === "monthly_quota_exceeded"
+      ? name
+      : undefined;
+    throw new ProviderError(response.status, delay, limit);
   }
   const { id } = await response.json();
   if (typeof id !== "string" || !id) throw new Error("Unknown provider response");

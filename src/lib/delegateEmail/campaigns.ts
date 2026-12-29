@@ -28,6 +28,7 @@ export interface Campaign extends Draft {
     issue?: string;
   };
   resumeAt?: Date;
+  providerLimitStreak?: number;
 }
 interface Delivery extends Recipient {
   _id: unknown;
@@ -101,6 +102,7 @@ export async function runDeliveryBatch() {
     })));
 
     let processed = 0;
+    let providerLimitStreak = campaign.providerLimitStreak ?? 0;
     while (processed < 12 && Date.now() < deadline) {
       if (!await EmailCampaign.exists({ _id: campaign._id, status: "queued" })) break;
       const audience = await loadAudience(campaign.filters, campaign.purpose);
@@ -121,6 +123,7 @@ export async function runDeliveryBatch() {
         await EmailDelivery.updateOne(update, { $set: { status: "review", reason: "retry-window-expired" } });
       } else {
         await EmailDelivery.updateOne(update, { $inc: { attempts: 1 }, $set: { firstAttempt: delivery.firstAttempt ?? new Date() } });
+        let accepted = false;
         try {
           const providerId = await sendEmail({
             draft: campaignDraft(campaign),
@@ -130,7 +133,29 @@ export async function runDeliveryBatch() {
             unsubscribeReference: `${campaign._id}.${campaign.snapshot.findIndex(row => row.email === delivery.email)}`,
           });
           await EmailDelivery.updateOne(update, { $set: { status: "accepted", providerId }, $unset: { reason: "" } });
+          accepted = true;
         } catch (error) {
+          if (error instanceof ProviderError && error.status === 429 && error.limit) {
+            const now = new Date();
+            const nextUtcDay = new Date(now);
+            nextUtcDay.setUTCHours(24, 0, 0, 0);
+            const streak = Math.min(providerLimitStreak + 1, 5);
+            const backoff = Math.min(60_000 * 2 ** (streak - 1), 15 * 60_000);
+            const quotaDelay = error.limit === "daily_quota_exceeded" ? nextUtcDay.getTime() - now.getTime()
+              : error.limit === "monthly_quota_exceeded" ? 15 * 60_000 : 0;
+            const resumeAt = new Date(now.getTime() + Math.max(backoff, quotaDelay, error.retryAfterMs));
+            await EmailCampaign.updateOne({ _id: campaign._id, status: "queued" }, {
+              $set: { resumeAt, providerLimitStreak: streak },
+            });
+            // This request was rejected. Preserve any earlier attempt whose
+            // acceptance may still be uncertain, and keep its idempotency key.
+            await EmailDelivery.updateOne(update, {
+              $set: { status: "pending", reason: error.limit, availableAt: resumeAt },
+              $inc: { attempts: -1 },
+              ...(!delivery.firstAttempt && { $unset: { firstAttempt: "" } }),
+            });
+            return { status: "rate-limited", processed: processed + 1, limit: error.limit };
+          }
           const definitive = error instanceof ProviderError && error.status < 500 && ![408, 409, 429].includes(error.status);
           const exhausted = delivery.attempts >= 4;
           const delay = Math.max(60_000 * 2 ** delivery.attempts, error instanceof ProviderError ? error.retryAfterMs : 0);
@@ -144,6 +169,12 @@ export async function runDeliveryBatch() {
             await EmailCampaign.updateOne({ _id: campaign._id, status: "queued" }, { $set: { resumeAt: availableAt } });
             return { status: "rate-limited", processed: processed + 1 };
           }
+        }
+        if (accepted && providerLimitStreak > 0) {
+          await EmailCampaign.updateOne({ _id: campaign._id, status: "queued" }, {
+            $unset: { resumeAt: "", providerLimitStreak: "" },
+          });
+          providerLimitStreak = 0;
         }
         await setTimeout(1500);
       }

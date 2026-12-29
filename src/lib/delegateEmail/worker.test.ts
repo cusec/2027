@@ -10,8 +10,13 @@ const mock = vi.hoisted(() => ({
 
 vi.mock("node:timers/promises", () => ({ setTimeout: vi.fn() }));
 vi.mock("@/lib/mongodb", () => ({ default: vi.fn() }));
+vi.mock("@/lib/institutions", () => import("../institutions"));
+vi.mock("@/lib/ticketWizardOptions", () => import("../ticketWizardOptions"));
 vi.mock("./audience", () => ({ loadAudience: mock.audience }));
-vi.mock("./message", () => ({ deliveryAvailable: () => true, sendEmail: mock.send, ProviderError: Error }));
+vi.mock("./message", async (importOriginal) => ({
+  ...await importOriginal<typeof import("./message")>(),
+  deliveryAvailable: () => true, sendEmail: mock.send,
+}));
 vi.mock("./broadcast", () => ({
   broadcastAvailable: mock.broadcastAvailable, BroadcastError: Error, getImport: mock.getImport,
   segmentContacts: mock.segmentContacts, sendBroadcast: mock.sendBroadcast, getBroadcast: mock.getBroadcast,
@@ -30,6 +35,7 @@ vi.mock("./models", () => ({
 }));
 
 import { runDeliveryBatch } from "./campaigns";
+import { ProviderError } from "./message";
 
 const row = { _id: "delivery", email: "one@example.test", firstName: "Alex", attempts: 0 };
 
@@ -71,6 +77,36 @@ describe("delegate email worker", () => {
     expect(mock.send).not.toHaveBeenCalled();
     expect(mock.updateDelivery).toHaveBeenCalledWith(expect.anything(), {
       $set: { status: "review", reason: "retry-window-expired" },
+    });
+  });
+
+  it("backs off after a known rate rejection and keeps the recipient pending", async () => {
+    const now = new Date("2026-12-29T23:00:00Z");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now);
+    try {
+      mock.send.mockRejectedValue(new ProviderError(429, 180_000, "rate_limit_exceeded"));
+      const resumeAt = new Date("2026-12-29T23:03:00Z");
+      expect(await runDeliveryBatch()).toMatchObject({ status: "rate-limited", limit: "rate_limit_exceeded" });
+      expect(mock.send).toHaveBeenCalledTimes(1);
+      expect(mock.updateDelivery).toHaveBeenLastCalledWith(expect.anything(), {
+        $set: { status: "pending", reason: "rate_limit_exceeded", availableAt: resumeAt },
+        $inc: { attempts: -1 },
+        $unset: { firstAttempt: "" },
+      });
+      expect(mock.complete).toHaveBeenCalledWith(expect.anything(), { $set: { resumeAt, providerLimitStreak: 1 } });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("preserves a previous uncertain attempt when the retry is rejected", async () => {
+    mock.claim.mockReset().mockResolvedValue({ ...row, firstAttempt: new Date(Date.now() - 120_000), attempts: 4 });
+    mock.send.mockRejectedValue(new ProviderError(429, 0, "daily_quota_exceeded"));
+    expect(await runDeliveryBatch()).toMatchObject({ status: "rate-limited", limit: "daily_quota_exceeded" });
+    expect(mock.updateDelivery).toHaveBeenLastCalledWith(expect.anything(), {
+      $set: { status: "pending", reason: "daily_quota_exceeded", availableAt: expect.any(Date) },
+      $inc: { attempts: -1 },
     });
   });
 });

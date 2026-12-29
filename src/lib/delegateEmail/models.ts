@@ -57,6 +57,7 @@ const campaignSchema = new Schema({
   queuedBy: String,
   cancelledBy: String,
   resumeAt: Date,
+  providerLimitStreak: Number,
   snapshot: [{
     _id: false,
     email: String,

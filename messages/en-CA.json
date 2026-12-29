@@ -385,6 +385,9 @@
                 "cancelled": "Campaign cancelled",
                 "eligibility-changed": "Eligibility changed",
                 "retry-window-expired": "Retry window expired",
+                "rate_limit_exceeded": "Resend API rate limit",
+                "daily_quota_exceeded": "Resend daily email quota",
+                "monthly_quota_exceeded": "Resend monthly email quota",
                 "provider-rejected": "Rejected by provider",
                 "provider-unconfirmed": "Provider response unconfirmed"
             },

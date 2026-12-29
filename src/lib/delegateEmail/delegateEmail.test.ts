@@ -217,6 +217,12 @@ describe("delegate message", () => {
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({
       to: ["tester@example.test"], subject: "[TEST] CUSEC", reply_to: "chair@cusec.net", tags: [{ name: "delegate_test", value: "isolated-test" }],
     });
+    fetchMock.mockResolvedValueOnce(Response.json({ name: "rate_limit_exceeded" }, {
+      status: 429, headers: { "retry-after": "7", "ratelimit-reset": "9" },
+    }));
+    await expect(sendEmail({ ...message, test: true })).rejects.toMatchObject({
+      status: 429, limit: "rate_limit_exceeded", retryAfterMs: 9000,
+    });
   });
 
   it("renders both parts and signs the one-click URL using a stable provider key", async () => {
