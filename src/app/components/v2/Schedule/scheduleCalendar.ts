@@ -1,6 +1,14 @@
 import type { ScheduleItem } from "@/lib/interface";
+import { CONFERENCE_DAYS } from "@/lib/schedule";
 
 type CalendarEvent = ScheduleItem & { start: number; end: number };
+
+// CUSEC 2027 runs in January, when Montréal is on UTC−05:00.
+function conferenceMidnight(date: string) {
+  return Date.parse(date + "T00:00:00-05:00");
+}
+
+const DOWNLOADS_OPEN_AT = conferenceMidnight(CONFERENCE_DAYS[0].date);
 
 function calendarText(value: string) {
   return value.replaceAll("\\", "\\\\").replace(/\r\n|\r|\n/g, "\\n").replace(/[,;]/g, "\\$&");
@@ -26,10 +34,12 @@ function foldLine(line: string) {
 }
 
 export function scheduleCalendarLink(date: string, events: CalendarEvent[]) {
-  // CUSEC 2027 runs in January, when Montréal is on UTC−05:00.
-  const midnight = Date.parse(date + "T00:00:00-05:00");
+  const now = new Date();
+  if (now.getTime() < DOWNLOADS_OPEN_AT) return;
+
+  const midnight = conferenceMidnight(date);
   const dateAt = (minute: number) => calendarDate(new Date(midnight + minute * 60_000));
-  const updated = calendarDate(new Date());
+  const updated = calendarDate(now);
   const entries = events.filter(event => event.color !== "break");
   if (entries.length === 0) return;
 

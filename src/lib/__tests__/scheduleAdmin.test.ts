@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTranslator } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
 import en from "../../../messages/en-CA.json";
@@ -44,9 +44,31 @@ async function publicSchedule(locale: string, day = "thursday") {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.setSystemTime(new Date("2027-01-07T05:00:00Z"));
   mocks.session.mockResolvedValue({ user: { email: "admin@example.com", "cusec/roles": ["Admin"] } });
   mocks.write.mockResolvedValue(true);
   mocks.read.mockResolvedValue({});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("schedule downloads", () => {
+  it.each(["en-CA", "fr-CA"])("opens all %s downloads at midnight Montréal time on opening day", async locale => {
+    for (const day of ["thursday", "friday", "saturday"]) {
+      vi.setSystemTime(new Date("2027-01-07T04:59:59.999Z"));
+      const before = await publicSchedule(locale, day);
+      expect(before.html).toContain('class="v2-schedule__event"');
+      expect(before.html).not.toContain(`download="cusec-2027-${day}.ics"`);
+      expect(before.calendar).toBe("");
+
+      vi.setSystemTime(new Date("2027-01-07T05:00:00Z"));
+      const opening = await publicSchedule(locale, day);
+      expect(opening.html).toContain(`download="cusec-2027-${day}.ics"`);
+      expect(opening.calendar).toContain("BEGIN:VEVENT");
+    }
+  });
 });
 
 describe("public schedule administration", () => {
