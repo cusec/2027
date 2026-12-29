@@ -519,8 +519,75 @@
     text-decoration: underline;
 }
 
+.v2-dawn__hotels {
+    max-width: 900px;
+    margin: clamp(28px, 5vw, 52px) auto 0;
+    scroll-margin-top: calc(var(--v2-nav-h) + 24px);
+}
+
+.v2-dawn__hotels-title {
+    display: flex;
+    max-width: fit-content;
+    margin: 0 auto 18px;
+    font-size: clamp(1.2rem, 2.6vw, 1.65rem);
+    text-align: center;
+}
+
+.v2-dawn__hotel-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.v2-dawn__hotel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.v2-dawn__hotel .v2-card__title {
+    margin: 0;
+    font-size: clamp(18px, 2.2vw, 23px);
+}
+
+.v2-dawn__hotel-rates {
+    margin-block: 4px;
+    color: var(--v2-ink-deep);
+}
+
+.v2-dawn__hotel-rates h4 {
+    margin: 0 0 4px;
+    font-size: 0.875rem;
+}
+
+.v2-dawn__hotel-rates dl {
+    margin: 0;
+}
+
+.v2-dawn__hotel-rates dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block: 4px;
+    border-bottom: 1px solid rgba(9, 37, 26, 0.14);
+}
+
+.v2-dawn__hotel-rates dd {
+    margin: 0;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.v2-dawn__hotel .v2-btn {
+    align-self: start;
+    margin-top: auto;
+    text-align: center;
+    white-space: normal;
+}
+
 @media (max-width: 620px) {
-    .v2-dawn__venue {
+    .v2-dawn__venue,
+    .v2-dawn__hotel-grid {
         grid-template-columns: 1fr;
     }
 }

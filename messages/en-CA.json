@@ -720,12 +720,26 @@
             "know-3": "Ask your school’s Head Delegate about tickets first; general admission opens afterward.",
             "know-4": "Refunds are available for 30 days after purchase, until December 27, 2026.",
             "venue-eyebrow": "Where is CUSEC?",
+            "venue-dates": "Thursday, January 7 to Saturday, January 9, 2027",
             "venue-street": "2200 Mansfield Street",
             "venue-directions": "Get directions",
             "venue-photo-alt": "Building that houses Centre Mont-Royal, seen from Sherbrooke Street West",
             "venue-photo-credit": "Photo by Ancien et moderne, Wikimedia Commons",
             "player-volume": "Volume",
             "player-hide": "Hide the player"
+        },
+        "hotels": {
+            "heading": "Hotel discounts",
+            "rates": "Rates per room, per night (CAD)",
+            "rates-before-tax": "Rates per room, per night (CAD, before tax)",
+            "one-two": "1–2 guests",
+            "three": "3 guests",
+            "four": "4 guests",
+            "best-western-details": "The CUSEC team is staying here. The group rate is open to Head Delegates, attendees, speakers, and anyone else who needs a room.",
+            "best-western-deadline": "Book by January 3, 2027.",
+            "best-western-book": "Book Best Western",
+            "marriott-details": "A 2-minute walk from Centre Mont-Royal. Breakfast included.",
+            "marriott-book": "Book Marriott"
         },
         "archive": {
             "heading": "The Archive – pick a card, any year",
@@ -821,7 +835,7 @@
             "q3": "How can I get a ticket?",
             "a3": "<p>General admission is now open. <tickets>Get your ticket</tickets>.</p><p>If you’re attending with a school delegation, ask your Head Delegate about your school’s ticket process.</p>",
             "q4": "Do I need to arrange my own accommodation?",
-            "a4": "<p>Students attending with a delegation are expected to stay at the accommodation organized by their Head Delegate. Keeping delegations together helps Head Delegates coordinate arrivals, attendance, and support throughout the conference.</p><p>Ask your Head Delegate about accommodation or exceptional circumstances.</p>",
+            "a4": "<p>Students attending with a delegation are expected to stay at the accommodation organized by their Head Delegate. Keeping delegations together helps Head Delegates coordinate arrivals, attendance, and support throughout the conference.</p><p>Ask your Head Delegate about accommodation or exceptional circumstances.</p><p>If you’re booking your own room, see the <hotels>hotel discounts and booking links</hotels>.</p>",
             "q5": "Can I get a refund or resell my ticket?",
             "a5": "<p>You may not resell a CUSEC ticket above the price you paid.</p><p>Refunds are available for 30 days after purchase, or until December 27, 2026 at 11:59 PM EST, whichever comes first.</p><p>If you cannot attend, email <email>info@cusec.net</email> and copy your Head Delegate if applicable. We will do what we can to help.</p>"
         },

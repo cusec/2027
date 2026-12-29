@@ -8,10 +8,6 @@ import { trackEvent } from "@/lib/analytics/client";
 
 const PADS = [1, 2, 3, 4, 5] as const;
 
-/* Retained FAQ slots and ticket/hotel link wiring for future announcements.
-const DISABLED_PADS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
-const DISABLED_TICKETS_URL = "https://www.tickettailor.com/events/cusec";
-*/
 export default function V2Faq({ scheduleEnabled }: { scheduleEnabled: boolean }) {
 	const t = useTranslations("V2.faq");
 	// exactly one pad open at a time; clicking the open one closes it
@@ -24,6 +20,7 @@ export default function V2Faq({ scheduleEnabled }: { scheduleEnabled: boolean })
 		ul: (chunks: ReactNode) => <ul className="v2-pad__list">{chunks}</ul>,
 		li: (chunks: ReactNode) => <li>{chunks}</li>,
 		venue: (chunks: ReactNode) => <a href="#venue">{chunks}</a>,
+		hotels: (chunks: ReactNode) => <a href="#hotels">{chunks}</a>,
 		schedule: (chunks: ReactNode) => <Link href="/schedule">{chunks}</Link>,
 		speakers: (chunks: ReactNode) => <Link href="/speakers">{chunks}</Link>,
 		sponsors: (chunks: ReactNode) => <Link href="/sponsors">{chunks}</Link>,

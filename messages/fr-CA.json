@@ -721,11 +721,25 @@
             "know-4": "Les remboursements sont possibles pendant 30 jours après l’achat, jusqu’au 27 décembre 2026.",
             "venue-eyebrow": "Où se déroule CUSEC ?",
             "venue-street": "2200, rue Mansfield",
+            "venue-dates": "Du jeudi 7 au samedi 9 janvier 2027",
             "venue-directions": "Obtenir l’itinéraire",
             "venue-photo-alt": "Édifice qui abrite le Centre Mont-Royal, vu de la rue Sherbrooke Ouest",
             "venue-photo-credit": "Photo : Ancien et moderne, Wikimedia Commons",
             "player-volume": "Volume",
             "player-hide": "Masquer le lecteur"
+        },
+        "hotels": {
+            "heading": "Tarifs hôteliers réduits",
+            "rates": "Tarifs par chambre, par nuit (CAD)",
+            "rates-before-tax": "Tarifs par chambre, par nuit (CAD, avant taxes)",
+            "one-two": "1 à 2 personnes",
+            "three": "3 personnes",
+            "four": "4 personnes",
+            "best-western-details": "L’équipe du CUSEC loge à cet hôtel. Le tarif de groupe est offert aux chefs de délégation, aux participants, aux conférenciers et à toute autre personne qui a besoin d’une chambre.",
+            "best-western-deadline": "Réservez au plus tard le 3 janvier 2027.",
+            "best-western-book": "Réserver au Best Western",
+            "marriott-details": "À 2 minutes à pied du Centre Mont-Royal. Déjeuner inclus.",
+            "marriott-book": "Réserver au Marriott"
         },
         "archive": {
             "heading": "Les archives – choisissez une carte, une année",
@@ -821,7 +835,7 @@
             "q3": "Comment obtenir un billet ?",
             "a3": "<p>La billetterie grand public est maintenant ouverte. <tickets>Achetez votre billet</tickets>.</p><p>Si vous participez avec une délégation, renseignez-vous auprès de votre chef de délégation sur le processus d’achat de votre école.</p>",
             "q4": "Dois-je organiser mon propre hébergement ?",
-            "a4": "<p>Les étudiants qui participent avec une délégation doivent loger dans l’hébergement organisé par leur chef de délégation. Regrouper les délégations aide les chefs de délégation à coordonner les arrivées, la présence et le soutien pendant la conférence.</p><p>Adressez vos questions d’hébergement ou toute situation exceptionnelle à votre chef de délégation.</p>",
+            "a4": "<p>Les étudiants qui participent avec une délégation doivent loger dans l’hébergement organisé par leur chef de délégation. Regrouper les délégations aide les chefs de délégation à coordonner les arrivées, la présence et le soutien pendant la conférence.</p><p>Adressez vos questions d’hébergement ou toute situation exceptionnelle à votre chef de délégation.</p><p>Si vous réservez votre propre chambre, consultez les <hotels>tarifs hôteliers réduits et les liens de réservation</hotels>.</p>",
             "q5": "Puis-je obtenir un remboursement ou revendre mon billet ?",
             "a5": "<p>Vous ne pouvez pas revendre un billet CUCIL à un prix supérieur à celui que vous avez payé.</p><p>Les remboursements sont possibles pendant 30 jours après l’achat, ou jusqu’au 27 décembre 2026 à 23 h 59 HNE, selon la première échéance.</p><p>Si vous ne pouvez pas venir, écrivez à <email>info@cusec.net</email> et mettez votre chef de délégation en copie s’il y a lieu. Nous ferons notre possible pour vous aider.</p>"
         },

@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import { analyticsAttributes } from "@/lib/analytics/events";
 import { Link } from "@/i18n/navigation";
 import V2CdPlayer from "./V2CdPlayer";
+import V2Hotels from "./V2Hotels";
 import V2Polaroid from "./V2Polaroid";
 
 export default function V2Dawn() {
@@ -104,6 +105,7 @@ export default function V2Dawn() {
 					<div className="v2-dawn__venue-copy">
 						<p className="v2-card__eyebrow">{t("venue-eyebrow")}</p>
 						<h2 className="v2-card__title" id="venue-title">Centre Mont-Royal</h2>
+						<p className="v2-card__body">{t("venue-dates")}</p>
 						<address className="v2-card__body">
 							{t("venue-street")}<br />
 							Montréal, QC H3A 3R8
@@ -122,6 +124,7 @@ export default function V2Dawn() {
 						</figcaption>
 					</figure>
 				</article>
+				<V2Hotels />
 			</div>
 		</section>
 	);
